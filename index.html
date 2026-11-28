@@ -1943,6 +1943,7 @@
     let searchQuery = '';
     let selectedNodeId = null;
     let collapsedNodes = new Set(); // Stores IDs of nodes whose descendants are collapsed
+    let lastVisibleKey = '';
 
     // =========================================================================
     // 6. INITIALIZE CYTOSCAPE + DAGRE LAYOUT
@@ -2365,6 +2366,7 @@
         });
       }
 
+      const visibleIds = [];
       cy.batch(() => {
         cy.nodes().forEach(cyNode => {
           const id = cyNode.id();
@@ -2378,6 +2380,7 @@
             cyNode.style('display', 'none');
           } else {
             cyNode.style('display', 'element');
+            visibleIds.push(id);
           }
 
           // Collapsed dashed border indicator
@@ -2426,6 +2429,13 @@
         matchCountEl.textContent = directMatches.size;
       } else {
         statusPill.classList.add('hidden');
+      }
+
+      // Hidden nodes keep their old positions until the visible graph is re-laid out.
+      const visibleKey = visibleIds.join(',');
+      if (visibleKey !== lastVisibleKey) {
+        lastVisibleKey = visibleKey;
+        runDagreLayout(true);
       }
     }
 
