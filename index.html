@@ -75,6 +75,18 @@
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-hidden h-[100dvh] w-full flex flex-col select-none">
 
+  <!-- E-scooter icon: Font Awesome 6 free has no scooter glyph -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+    <symbol id="icon-scooter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5" cy="18" r="2.5" />
+      <circle cx="19" cy="18" r="2.5" />
+      <path d="M7.5 18H15l2-8" />
+      <path d="M19 18l-2-8" />
+      <path d="M17 10V4" />
+      <path d="M15 4h4" />
+    </symbol>
+  </svg>
+
   <!-- GRAPH + FLOATING CONTROLS + DIAGNOSTIC CARD -->
   <main id="cy-wrapper" class="relative w-full flex-1 min-h-0 overflow-hidden border-b border-slate-800/80">
     
@@ -116,7 +128,7 @@
             <span id="ui-veh-bike">Bici</span>
           </button>
           <button onclick="setVehicleFilter('scooter')" id="btn-veh-scooter" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
-            <i class="fa-solid fa-bolt"></i>
+            <svg class="w-4 h-4" aria-hidden="true"><use href="#icon-scooter"></use></svg>
             <span id="ui-veh-scooter">Patinete</span>
           </button>
         </div>
@@ -375,21 +387,21 @@
         <h2 id="setup-vehicle-title" class="text-xl sm:text-2xl font-extrabold text-white">¿Qué vas a revisar?</h2>
         <p id="setup-vehicle-sub" class="text-sm text-slate-400 mt-1 mb-5">Elige una tarjeta para empezar.</p>
         <div class="grid grid-cols-2 gap-3">
-          <button onclick="chooseSetupVehicle('car')" aria-label="Coche" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+          <button onclick="chooseSetupVehicle('car')" aria-label="Coche" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex flex-col items-center justify-center gap-2 min-h-[120px]">
             <i class="fa-solid fa-car text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
-            <span id="setup-veh-car" class="sr-only">Coche</span>
+            <span id="setup-veh-car" class="text-sm font-bold text-white">Coche</span>
           </button>
-          <button onclick="chooseSetupVehicle('moto')" aria-label="Moto" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+          <button onclick="chooseSetupVehicle('moto')" aria-label="Moto" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex flex-col items-center justify-center gap-2 min-h-[120px]">
             <i class="fa-solid fa-motorcycle text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
-            <span id="setup-veh-moto" class="sr-only">Moto</span>
+            <span id="setup-veh-moto" class="text-sm font-bold text-white">Moto</span>
           </button>
-          <button onclick="chooseSetupVehicle('bike')" aria-label="Bici" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+          <button onclick="chooseSetupVehicle('bike')" aria-label="Bici" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex flex-col items-center justify-center gap-2 min-h-[120px]">
             <i class="fa-solid fa-bicycle text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
-            <span id="setup-veh-bike" class="sr-only">Bici</span>
+            <span id="setup-veh-bike" class="text-sm font-bold text-white">Bici</span>
           </button>
-          <button onclick="chooseSetupVehicle('scooter')" aria-label="Patinete" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
-            <i class="fa-solid fa-bolt text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
-            <span id="setup-veh-scooter" class="sr-only">Patinete</span>
+          <button onclick="chooseSetupVehicle('scooter')" aria-label="Patinete" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex flex-col items-center justify-center gap-2 min-h-[120px]">
+            <svg class="w-10 h-10 sm:w-12 sm:h-12 text-cyan-300 group-hover:text-cyan-200" aria-hidden="true"><use href="#icon-scooter"></use></svg>
+            <span id="setup-veh-scooter" class="text-sm font-bold text-white">Patinete</span>
           </button>
         </div>
       </section>
@@ -655,7 +667,7 @@
       { id: "coche", icon: "fa-car", labels: { es: "coche", en: "car", de: "auto", fr: "voiture", it: "auto" } },
       { id: "moto", icon: "fa-motorcycle", labels: { es: "moto", en: "motorcycle", de: "motorrad", fr: "moto", it: "moto" } },
       { id: "bici", icon: "fa-bicycle", labels: { es: "bici", en: "bike", de: "fahrrad", fr: "vélo", it: "bici" } },
-      { id: "patinete", icon: "fa-bolt", labels: { es: "patinete", en: "scooter", de: "roller", fr: "trottinette", it: "monopattino" } }
+      { id: "patinete", icon: "icon-scooter", labels: { es: "patinete", en: "scooter", de: "roller", fr: "trottinette", it: "monopattino" } }
     ];
 
     // =========================================================================
@@ -1254,7 +1266,7 @@
         id: "scooter_issue",
         type: "check",
         vehicle: "scooter",
-        icon: "fa-bolt",
+        icon: "icon-scooter",
         tags: ["patinete", "bateria", "encendido"],
         label: {
           es: "Patinete Eléctrico:\nNo Se Mueve",
@@ -1368,7 +1380,7 @@
         id: "scooter_motor_sol",
         type: "solution",
         vehicle: "scooter",
-        icon: "fa-bolt-lightning",
+        icon: "icon-scooter",
         tags: ["patinete", "encendido", "frenos"],
         label: {
           es: "Patinete: Motor o\nFreno Agarrado",
@@ -2486,7 +2498,13 @@
       const typeBadge = document.getElementById('card-type-badge');
       const vehBadge = document.getElementById('card-vehicle-badge');
 
-      iconEl.className = `fa-solid ${nodeData.icon}`;
+      if (nodeData.icon === 'icon-scooter') {
+        iconEl.className = '';
+        iconEl.innerHTML = '<svg class="w-6 h-6" aria-hidden="true"><use href="#icon-scooter"></use></svg>';
+      } else {
+        iconEl.innerHTML = '';
+        iconEl.className = `fa-solid ${nodeData.icon}`;
+      }
       typeBadge.textContent = ui.types[nodeData.type] || nodeData.type;
       vehBadge.textContent = ui.vehicles[nodeData.vehicle] || nodeData.vehicle;
 
@@ -2675,8 +2693,11 @@
           ? 'flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500 text-slate-950 border border-cyan-300 shadow-md shadow-cyan-500/25 flex items-center gap-1.5 transition-all'
           : 'flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-950/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-600 flex items-center gap-1.5 transition-all';
 
+        const tagIcon = tag.icon === 'icon-scooter'
+          ? `<svg class="w-3 h-3 ${isActive ? 'text-slate-950' : 'text-cyan-400'}" aria-hidden="true"><use href="#icon-scooter"></use></svg>`
+          : `<i class="fa-solid ${tag.icon} ${isActive ? 'text-slate-950' : 'text-cyan-400'} text-[11px]"></i>`;
         chip.innerHTML = `
-          <i class="fa-solid ${tag.icon} ${isActive ? 'text-slate-950' : 'text-cyan-400'} text-[11px]"></i>
+          ${tagIcon}
           <span>#${label}</span>
         `;
         chip.onclick = () => toggleTagFilter(tag.id);
