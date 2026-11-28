@@ -1,0 +1,2774 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MechTree — Troubleshoot Decision Tree</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome for technical icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Cytoscape.js + Dagre Layout -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              925: '#0b101b',
+              950: '#070a12',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for tag bar & explanation card */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.6);
+    }
+
+    /* Subtle technical grid background for Cytoscape container */
+    #cy-wrapper {
+      background-color: #070a12;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.12) 0%, transparent 55%),
+        linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-hidden h-[100dvh] w-full flex flex-col select-none">
+
+  <!-- GRAPH + FLOATING CONTROLS + DIAGNOSTIC CARD -->
+  <main id="cy-wrapper" class="relative w-full flex-1 min-h-0 overflow-hidden border-b border-slate-800/80">
+    
+    <!-- CYTOSCAPE CANVAS -->
+    <div id="cy" class="w-full h-full"></div>
+
+    <!-- TOP BAR OVERLAY: BRAND, VEHICLE FILTER & LANGUAGE SELECTOR -->
+    <header class="absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 pointer-events-none">
+      
+      <!-- Brand & Vehicle Switcher -->
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <!-- Logo Badge -->
+        <div class="flex items-center gap-2.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/70 px-3.5 py-2 rounded-xl shadow-lg shadow-black/40">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-slate-950 font-bold shadow-md shadow-cyan-500/20">
+            <i class="fa-solid fa-wrench text-sm"></i>
+          </div>
+          <div>
+            <h1 id="ui-app-title" class="text-sm font-extrabold tracking-tight text-white leading-none">MechTree</h1>
+            <p id="ui-app-subtitle" class="text-[11px] text-cyan-400 font-medium mt-0.5">Diagnóstico Interactivo</p>
+          </div>
+        </div>
+
+        <!-- Vehicle Type Filter (All / Car / Motorcycle) -->
+        <div class="flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-700/70 p-1 rounded-xl shadow-lg shadow-black/40">
+          <button onclick="setVehicleFilter('all')" id="btn-veh-all" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-cyan-500 text-slate-950 shadow-sm">
+            <i class="fa-solid fa-layer-group"></i>
+            <span id="ui-veh-all">Todos</span>
+          </button>
+          <button onclick="setVehicleFilter('car')" id="btn-veh-car" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-car"></i>
+            <span id="ui-veh-car">Coche</span>
+          </button>
+          <button onclick="setVehicleFilter('moto')" id="btn-veh-moto" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-motorcycle"></i>
+            <span id="ui-veh-moto">Moto</span>
+          </button>
+          <button onclick="setVehicleFilter('bike')" id="btn-veh-bike" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-bicycle"></i>
+            <span id="ui-veh-bike">Bici</span>
+          </button>
+          <button onclick="setVehicleFilter('scooter')" id="btn-veh-scooter" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-bolt"></i>
+            <span id="ui-veh-scooter">Patinete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Controls: Tree Actions & 5-Language Selector -->
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <!-- Graph Controls -->
+        <div class="hidden sm:flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-700/70 p-1 rounded-xl shadow-lg shadow-black/40 gap-1">
+          <button onclick="expandAllNodes()" title="Expand All" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/80 transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-maximize"></i>
+            <span id="ui-btn-expand">Expandir</span>
+          </button>
+          <button onclick="collapseToRoot()" title="Collapse" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-amber-400 hover:bg-slate-800/80 transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-compress"></i>
+            <span id="ui-btn-collapse">Colapsar</span>
+          </button>
+          <button onclick="resetView()" title="Center Graph" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-emerald-400 hover:bg-slate-800/80 transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-crosshairs"></i>
+            <span id="ui-btn-center">Centrar</span>
+          </button>
+        </div>
+
+        <!-- 5-Language Selector (ES, EN, DE, FR, IT) -->
+        <div class="flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-700/70 p-1 rounded-xl shadow-lg shadow-black/40">
+          <button onclick="setLanguage('es')" data-lang="es" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">ES</button>
+          <button onclick="setLanguage('en')" data-lang="en" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent">EN</button>
+          <button onclick="setLanguage('de')" data-lang="de" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent">DE</button>
+          <button onclick="setLanguage('fr')" data-lang="fr" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent">FR</button>
+          <button onclick="setLanguage('it')" data-lang="it" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent">IT</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- LEGEND OVERLAY (BOTTOM LEFT OF GRAPH) -->
+    <div class="hidden md:flex items-center gap-4 absolute bottom-3 left-3 z-10 bg-slate-900/85 backdrop-blur-md border border-slate-800 px-3.5 py-2 rounded-xl text-xs text-slate-300 pointer-events-none">
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+        <span id="ui-leg-root">Inicio / Vehículo</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-sm bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+        <span id="ui-leg-check">Comprobación / Síntoma</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        <span id="ui-leg-sol">Causa / Solución</span>
+      </div>
+      <div class="border-l border-slate-700 pl-3 text-slate-400 italic" id="ui-leg-hint">
+        Clic: ver ficha · Doble clic: expandir/colapsar rama
+      </div>
+    </div>
+
+    <!-- MOBILE HINT: disappears on the first node tap -->
+    <div id="mobile-tap-hint" class="sm:hidden absolute top-24 left-2 right-2 z-10 pointer-events-none flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-slate-950/85 px-3 py-2 text-xs text-cyan-200 shadow-lg shadow-black/40">
+      <i class="fa-regular fa-hand-pointer text-cyan-400"></i>
+      <span id="ui-mobile-tap-hint"></span>
+    </div>
+
+    <!-- FLOATING DIAGNOSTIC CARD (RIGHT / BOTTOM OVERLAY ON NODE SELECT) -->
+    <aside id="node-card" class="hidden absolute inset-x-2 bottom-2 max-h-[72dvh] sm:inset-x-auto sm:top-16 sm:right-3 sm:bottom-3 sm:max-h-none w-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-2xl shadow-2xl shadow-black/80 flex flex-col overflow-hidden transition-all duration-300">
+      
+      <!-- Card Header -->
+      <div id="card-header-bg" class="p-3 sm:p-4 border-b border-slate-800 bg-gradient-to-r from-cyan-950/60 to-slate-900 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="card-icon-box" class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-lg flex-shrink-0">
+            <i id="card-icon" class="fa-solid fa-stethoscope"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="card-type-badge" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">SÍNTOMA</span>
+              <span id="card-vehicle-badge" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">COCHE / MOTO</span>
+              <span id="card-level-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+            </div>
+            <h2 id="card-title" class="text-base font-bold text-white mt-1 leading-snug">Título del Nodo</h2>
+          </div>
+        </div>
+        <button onclick="closeCard()" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors flex-shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Card Scrollable Body -->
+      <div class="p-3 sm:p-4 overflow-y-auto custom-scroll flex-1 space-y-3 sm:space-y-4">
+        
+        <!-- Tags Chips inside Card -->
+        <div id="card-tags" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- What might be happening (Explanation) -->
+        <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="ui-card-what-title">¿Qué puede estar pasando?</span>
+          </div>
+          <p id="card-explanation" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <!-- Photo of the actual part, without captions burned into the image -->
+        <div id="card-image-section" class="hidden space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
+              <i class="fa-regular fa-image"></i>
+              <span id="ui-card-image-title">Así se ve la pieza</span>
+            </div>
+            <span id="card-image-veh" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700"></span>
+          </div>
+          <img id="card-image" src="" alt="" loading="lazy" class="w-full h-32 sm:h-44 object-contain rounded-xl bg-slate-100 border border-slate-200" />
+        </div>
+
+        <!-- Spare-part sites, new and second-hand, filtered by vehicle -->
+        <div id="card-parts-section" class="hidden bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span id="ui-card-parts-title">Dónde comprar la pieza</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <span id="ui-card-parts-new" class="text-[10px] font-bold uppercase text-emerald-300">Nueva</span>
+              <div id="card-parts-new" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="space-y-1.5">
+              <span id="ui-card-parts-used" class="text-[10px] font-bold uppercase text-amber-300">Segunda mano</span>
+              <div id="card-parts-used" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+          <p id="card-parts-hint" class="text-[11px] text-slate-500 italic"></p>
+        </div>
+
+        <!-- Plain-language how-to: tools, numbered steps and SÍ / NO outcomes -->
+        <div id="card-how-section" class="hidden bg-slate-950/80 border border-cyan-500/25 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
+            <i class="fa-solid fa-list-ol"></i>
+            <span id="ui-card-how-title">Cómo comprobarlo, paso a paso</span>
+          </div>
+          <div class="flex items-start gap-2 text-xs text-slate-300 bg-slate-900/70 rounded-lg px-2.5 py-2">
+            <i class="fa-solid fa-screwdriver-wrench text-cyan-400 mt-0.5"></i>
+            <div><span id="ui-card-tools-title" class="font-bold text-slate-400">Necesitas:</span> <span id="card-how-tools"></span></div>
+          </div>
+          <ol id="card-how-steps" class="space-y-2.5 text-sm text-slate-100 leading-relaxed"></ol>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <div class="rounded-lg bg-emerald-950/40 border border-emerald-500/30 p-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-emerald-400 mb-1" id="ui-card-yes-title">Si es SÍ, verás u oirás</div>
+              <p id="card-how-yes" class="text-xs text-emerald-100/90 leading-relaxed"></p>
+            </div>
+            <div class="rounded-lg bg-rose-950/40 border border-rose-500/30 p-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-rose-400 mb-1" id="ui-card-no-title">Si es NO, verás u oirás</div>
+              <p id="card-how-no" class="text-xs text-rose-100/90 leading-relaxed"></p>
+            </div>
+          </div>
+          <p id="ui-card-choice-hint" class="text-[11px] text-cyan-300/90 italic"></p>
+        </div>
+
+        <!-- Technical Inspection & Tools -->
+        <div id="card-action-box" class="bg-amber-950/20 border border-amber-500/25 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
+            <i class="fa-solid fa-screwdriver-wrench"></i>
+            <span id="ui-card-check-title">Qué hacer ahora</span>
+          </div>
+          <p id="card-action" class="text-xs sm:text-sm text-amber-100/90 leading-relaxed"></p>
+        </div>
+
+        <!-- Fallback for people without tools or confidence -->
+        <p id="card-workshop-note" class="hidden text-xs text-slate-400 italic border-l-2 border-slate-600 pl-2.5"></p>
+
+        <!-- Next Steps / Decision Branches -->
+        <div id="card-branches-section" class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="ui-card-next-title" class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-code-branch text-cyan-400"></i>
+              Siguientes pasos del árbol
+            </span>
+            <button id="btn-toggle-branch" onclick="toggleSelectedNodeBranch()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 hover:border-cyan-400/60 transition-all">
+              Colapsar rama
+            </button>
+          </div>
+          <div id="card-children-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Parent Backtrack Button -->
+        <div id="card-parent-section" class="pt-2 border-t border-slate-800/80 hidden">
+          <button id="btn-go-parent" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-300 hover:text-white flex items-center justify-between transition-all">
+            <span class="flex items-center gap-2">
+              <i class="fa-solid fa-arrow-up text-cyan-400"></i>
+              <span id="ui-card-parent-label">Volver al paso anterior:</span>
+            </span>
+            <span id="card-parent-name" class="font-semibold text-cyan-300 truncate max-w-[160px]"></span>
+          </button>
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- BOTTOM BAR: SEARCH INPUT & INTERACTIVE TAG CHIPS -->
+  <footer class="w-full flex-shrink-0 bg-slate-900 border-t border-slate-800 px-3 py-2 sm:px-5 sm:h-[10vh] sm:min-h-[68px] sm:py-0 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 z-30 shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+    
+    <!-- Search Box -->
+    <div class="relative flex-shrink-0 w-full sm:w-64 md:w-72">
+      <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+      <input 
+        type="text" 
+        id="search-input" 
+        oninput="handleSearchInput(this.value)"
+        placeholder="Buscar motor, carburador..." 
+        class="w-full bg-slate-950 border border-slate-700/90 focus:border-cyan-400 rounded-xl pl-8 pr-8 py-2 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition-all shadow-inner"
+      />
+      <button id="btn-clear-search" onclick="clearFilters()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+        <i class="fa-solid fa-circle-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Divider -->
+    <div class="hidden sm:block h-6 w-[1px] bg-slate-800 flex-shrink-0"></div>
+
+    <!-- Horizontal Scrollable Tag Chips -->
+    <div id="tags-container" class="w-full sm:flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+      <!-- Tags dynamically injected here -->
+    </div>
+
+    <!-- Match Counter & Reset Pill -->
+    <div id="filter-status" class="hidden md:flex items-center gap-2 flex-shrink-0 bg-cyan-950/60 border border-cyan-500/30 px-3 py-1.5 rounded-xl text-xs text-cyan-300">
+      <span id="match-count" class="font-mono font-bold">0</span>
+      <span id="ui-matches-label">nodos</span>
+      <button onclick="clearFilters()" class="ml-1 text-slate-400 hover:text-white" title="Reset filters">
+        <i class="fa-solid fa-rotate-left"></i>
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- SETUP: language -> vehicle icon -> tree -->
+  <div id="setup-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-xl p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-slate-900/95 border border-slate-700 rounded-3xl shadow-2xl shadow-black/70 p-5 sm:p-8">
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex items-center gap-2 text-white font-extrabold tracking-tight">
+          <i class="fa-solid fa-wrench text-cyan-400"></i>
+          <span>MechTree</span>
+        </div>
+        <span id="setup-step-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">1 / 2</span>
+      </div>
+
+      <section id="setup-step-language">
+        <h2 id="setup-lang-title" class="sr-only">Elige tu idioma</h2>
+        <p id="setup-lang-sub" class="sr-only">Usaremos este idioma en todas las explicaciones.</p>
+        <div class="grid grid-cols-5 gap-2 sm:gap-3">
+          <button onclick="chooseSetupLanguage('es')" aria-label="Español" class="setup-lang p-3 sm:p-4 rounded-xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center text-3xl sm:text-4xl">🇪🇸</button>
+          <button onclick="chooseSetupLanguage('en')" aria-label="English" class="setup-lang p-3 sm:p-4 rounded-xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center text-3xl sm:text-4xl">🇬🇧</button>
+          <button onclick="chooseSetupLanguage('de')" aria-label="Deutsch" class="setup-lang p-3 sm:p-4 rounded-xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center text-3xl sm:text-4xl">🇩🇪</button>
+          <button onclick="chooseSetupLanguage('fr')" aria-label="Français" class="setup-lang p-3 sm:p-4 rounded-xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center text-3xl sm:text-4xl">🇫🇷</button>
+          <button onclick="chooseSetupLanguage('it')" aria-label="Italiano" class="setup-lang p-3 sm:p-4 rounded-xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center text-3xl sm:text-4xl">🇮🇹</button>
+        </div>
+      </section>
+
+      <section id="setup-step-vehicle" class="hidden">
+        <h2 id="setup-vehicle-title" class="text-xl sm:text-2xl font-extrabold text-white">¿Qué vas a revisar?</h2>
+        <p id="setup-vehicle-sub" class="text-sm text-slate-400 mt-1 mb-5">Elige una tarjeta para empezar.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="chooseSetupVehicle('car')" aria-label="Coche" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+            <i class="fa-solid fa-car text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
+            <span id="setup-veh-car" class="sr-only">Coche</span>
+          </button>
+          <button onclick="chooseSetupVehicle('moto')" aria-label="Moto" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+            <i class="fa-solid fa-motorcycle text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
+            <span id="setup-veh-moto" class="sr-only">Moto</span>
+          </button>
+          <button onclick="chooseSetupVehicle('bike')" aria-label="Bici" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+            <i class="fa-solid fa-bicycle text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
+            <span id="setup-veh-bike" class="sr-only">Bici</span>
+          </button>
+          <button onclick="chooseSetupVehicle('scooter')" aria-label="Patinete" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex items-center justify-center min-h-[120px]">
+            <i class="fa-solid fa-bolt text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
+            <span id="setup-veh-scooter" class="sr-only">Patinete</span>
+          </button>
+        </div>
+      </section>
+
+      <p id="setup-tap-hint" class="mt-6 flex items-center gap-2 text-xs text-cyan-300/90 border-t border-slate-800 pt-4">
+        <i class="fa-regular fa-hand-pointer"></i>
+        <span id="setup-tap-hint-text">Toca cualquier nodo del árbol para ver sus siguientes pasos.</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC & MULTILINGUAL MECHANICAL KNOWLEDGE BASE -->
+  <script>
+    // =========================================================================
+    // 1. MULTILINGUAL UI STRINGS (ES, EN, DE, FR, IT)
+    // =========================================================================
+    const UI_STRINGS = {
+      es: {
+        appTitle: "MechTree",
+        appSubtitle: "Árbol de Diagnóstico · Coche, Moto, Bici y Patinete",
+        vehAll: "Todos",
+        vehCar: "Coche",
+        vehMoto: "Moto",
+        vehBike: "Bici",
+        vehScooter: "Patinete",
+        btnExpand: "Expandir",
+        btnCollapse: "Colapsar",
+        btnCenter: "Centrar",
+        legRoot: "Inicio / Sistema",
+        legCheck: "Síntoma / Prueba",
+        legSol: "Causa / Solución",
+        legHint: "Clic: ficha + expandir · Colapsa con el botón de la ficha",
+        searchPlaceholder: "Buscar motor, carburador, batería...",
+        matchesLabel: "coincidencias",
+        cardWhatTitle: "¿Qué puede estar pasando?",
+        cardImageTitle: "Así se ve la pieza",
+        cardPartsTitle: "Dónde comprar la pieza",
+        partsNew: "Nueva",
+        partsUsed: "Segunda mano",
+        partsNewWord: "nuevo",
+        partsUsedWord: "segunda mano",
+        partsHint: "Compara precio y compatibilidad antes de comprar.",
+        cardCheckTitle: "Qué hacer ahora",
+        cardHowTitle: "Cómo comprobarlo, paso a paso",
+        cardToolsTitle: "Necesitas",
+        cardYesTitle: "Si es SÍ, verás u oirás",
+        cardNoTitle: "Si es NO, verás u oirás",
+        cardChoiceHint: "Elige la respuesta que coincida con lo que viste u oíste.",
+        cardWorkshopNote: "¿No tienes la herramienta o no te atreves? Un taller lo hace en pocos minutos.",
+        levels: { 1: "Fácil · sin herramientas", 2: "Con herramienta", 3: "Conviene taller" },
+        cardNextTitle: "Siguientes pasos del árbol",
+        cardParentLabel: "Anterior:",
+        collapseChildren: "Colapsar rama",
+        expandChildren: "Expandir rama",
+        setupVehicleTitle: "¿Qué vas a revisar?",
+        setupVehicleSub: "Elige una tarjeta para empezar. Después podrás cambiar de vehículo.",
+        setupLangTitle: "Elige tu idioma",
+        setupLangSub: "Usaremos este idioma en todas las explicaciones.",
+        setupTapHint: "Toca cualquier nodo del árbol para ver sus siguientes pasos.",
+        leafNodeMsg: "Has llegado al final de esta rama: esta es la causa más probable. Si no se arregla, pide cita en un taller.",
+        types: { root: "INICIO", check: "DIAGNÓSTICO", solution: "SOLUCIÓN" },
+        vehicles: { all: "TODOS", car: "COCHE", moto: "MOTO", bike: "BICI", scooter: "PATINETE" }
+      },
+      en: {
+        appTitle: "MechTree",
+        appSubtitle: "Diagnostic Tree · Car, Moto, Bike & Scooter",
+        vehAll: "All",
+        vehCar: "Car",
+        vehMoto: "Moto",
+        vehBike: "Bike",
+        vehScooter: "Scooter",
+        btnExpand: "Expand",
+        btnCollapse: "Collapse",
+        btnCenter: "Center",
+        legRoot: "Start / System",
+        legCheck: "Symptom / Check",
+        legSol: "Cause / Solution",
+        legHint: "Tap: details + expand · Collapse with the card button",
+        searchPlaceholder: "Search engine, carburetor, battery...",
+        matchesLabel: "matches",
+        cardWhatTitle: "What could be happening?",
+        cardImageTitle: "What the part looks like",
+        cardPartsTitle: "Where to buy the part",
+        partsNew: "New",
+        partsUsed: "Used",
+        partsNewWord: "new",
+        partsUsedWord: "used",
+        partsHint: "Compare price and fit before buying.",
+        cardCheckTitle: "What to do now",
+        cardHowTitle: "How to check it, step by step",
+        cardToolsTitle: "You'll need",
+        cardYesTitle: "If YES, you'll see or hear",
+        cardNoTitle: "If NO, you'll see or hear",
+        cardChoiceHint: "Pick the answer that matches what you saw or heard.",
+        cardWorkshopNote: "Don't have the tool or not confident? A workshop can do this in minutes.",
+        levels: { 1: "Easy · no tools", 2: "With a simple tool", 3: "Best at a workshop" },
+        cardNextTitle: "Next decision branches",
+        cardParentLabel: "Previous:",
+        collapseChildren: "Collapse branch",
+        expandChildren: "Expand branch",
+        setupVehicleTitle: "What are you checking?",
+        setupVehicleSub: "Pick a card to start. You can change vehicle later.",
+        setupLangTitle: "Choose your language",
+        setupLangSub: "We'll use it for every explanation.",
+        setupTapHint: "Tap any tree node to see its next steps.",
+        leafNodeMsg: "You've reached the end of this branch: this is the most likely cause. If it doesn't fix it, book a workshop.",
+        types: { root: "START", check: "CHECK", solution: "SOLUTION" },
+        vehicles: { all: "ALL", car: "CAR", moto: "MOTO", bike: "BIKE", scooter: "SCOOTER" }
+      },
+      de: {
+        appTitle: "MechTree",
+        appSubtitle: "Diagnosebaum · Auto, Motorrad, Fahrrad & Roller",
+        vehAll: "Alle",
+        vehCar: "Auto",
+        vehMoto: "Motorrad",
+        vehBike: "Fahrrad",
+        vehScooter: "Roller",
+        btnExpand: "Erweitern",
+        btnCollapse: "Einklappen",
+        btnCenter: "Zentrieren",
+        legRoot: "Start / System",
+        legCheck: "Symptom / Prüfung",
+        legSol: "Ursache / Lösung",
+        legHint: "Tippen: Details + aufklappen · Mit Karte einklappen",
+        searchPlaceholder: "Motor, Vergaser, Batterie suchen...",
+        matchesLabel: "Treffer",
+        cardWhatTitle: "Was könnte passieren?",
+        cardImageTitle: "So sieht das Teil aus",
+        cardPartsTitle: "Wo das Teil kaufen",
+        partsNew: "Neu",
+        partsUsed: "Gebraucht",
+        partsNewWord: "neu",
+        partsUsedWord: "gebraucht",
+        partsHint: "Vor dem Kauf Preis und Passung vergleichen.",
+        cardCheckTitle: "Was jetzt zu tun ist",
+        cardHowTitle: "So prüfen Sie es, Schritt für Schritt",
+        cardToolsTitle: "Sie brauchen",
+        cardYesTitle: "Wenn JA, sehen oder hören Sie",
+        cardNoTitle: "Wenn NEIN, sehen oder hören Sie",
+        cardChoiceHint: "Wählen Sie die Antwort, die zu dem passt, was Sie gesehen oder gehört haben.",
+        cardWorkshopNote: "Kein Werkzeug oder unsicher? Eine Werkstatt erledigt das in wenigen Minuten.",
+        levels: { 1: "Leicht · kein Werkzeug", 2: "Mit einfachem Werkzeug", 3: "Besser in der Werkstatt" },
+        cardNextTitle: "Nächste Diagnoseschritte",
+        cardParentLabel: "Zurück:",
+        collapseChildren: "Zweig einklappen",
+        expandChildren: "Zweig ausklappen",
+        setupVehicleTitle: "Was möchten Sie prüfen?",
+        setupVehicleSub: "Wählen Sie eine Karte. Das Fahrzeug können Sie später wechseln.",
+        setupLangTitle: "Sprache wählen",
+        setupLangSub: "Alle Erklärungen erscheinen in dieser Sprache.",
+        setupTapHint: "Tippen Sie auf einen Knoten, um die nächsten Schritte zu sehen.",
+        leafNodeMsg: "Sie sind am Ende dieses Zweigs: das ist die wahrscheinlichste Ursache. Wenn es nicht hilft, ab in die Werkstatt.",
+        types: { root: "START", check: "PRÜFUNG", solution: "LÖSUNG" },
+        vehicles: { all: "ALLE", car: "AUTO", moto: "MOTORRAD", bike: "FAHRRAD", scooter: "ROLLER" }
+      },
+      fr: {
+        appTitle: "MechTree",
+        appSubtitle: "Arbre de Diagnostic · Auto, Moto, Vélo & Trottinette",
+        vehAll: "Tous",
+        vehCar: "Voiture",
+        vehMoto: "Moto",
+        vehBike: "Vélo",
+        vehScooter: "Trottinette",
+        btnExpand: "Développer",
+        btnCollapse: "Réduire",
+        btnCenter: "Centrer",
+        legRoot: "Départ / Système",
+        legCheck: "Symptôme / Test",
+        legSol: "Cause / Solution",
+        legHint: "Toucher : fiche + ouvrir · Réduire avec le bouton de la fiche",
+        searchPlaceholder: "Chercher moteur, carburateur...",
+        matchesLabel: "résultats",
+        cardWhatTitle: "Que peut-il se passer ?",
+        cardImageTitle: "À quoi ressemble la pièce",
+        cardPartsTitle: "Où acheter la pièce",
+        partsNew: "Neuf",
+        partsUsed: "Occasion",
+        partsNewWord: "neuf",
+        partsUsedWord: "d'occasion",
+        partsHint: "Comparez le prix et la compatibilité avant d'acheter.",
+        cardCheckTitle: "Que faire maintenant",
+        cardHowTitle: "Comment le vérifier, étape par étape",
+        cardToolsTitle: "Il vous faut",
+        cardYesTitle: "Si OUI, vous verrez ou entendrez",
+        cardNoTitle: "Si NON, vous verrez ou entendrez",
+        cardChoiceHint: "Choisissez la réponse qui correspond à ce que vous avez vu ou entendu.",
+        cardWorkshopNote: "Pas d'outil ou pas à l'aise ? Un garage le fait en quelques minutes.",
+        levels: { 1: "Facile · sans outil", 2: "Avec un outil simple", 3: "Mieux en atelier" },
+        cardNextTitle: "Étapes suivantes",
+        cardParentLabel: "Précédent :",
+        collapseChildren: "Réduire branche",
+        expandChildren: "Ouvrir branche",
+        setupVehicleTitle: "Que allez-vous vérifier ?",
+        setupVehicleSub: "Choisissez une carte pour commencer. Vous pourrez changer de véhicule ensuite.",
+        setupLangTitle: "Choisissez votre langue",
+        setupLangSub: "Toutes les explications seront dans cette langue.",
+        setupTapHint: "Touchez un nœud de l'arbre pour voir les étapes suivantes.",
+        leafNodeMsg: "Vous êtes en fin de branche : c'est la cause la plus probable. Si ça ne suffit pas, prenez rendez-vous au garage.",
+        types: { root: "DÉPART", check: "TEST", solution: "SOLUTION" },
+        vehicles: { all: "TOUS", car: "VOITURE", moto: "MOTO", bike: "VÉLO", scooter: "TROTTINETTE" }
+      },
+      it: {
+        appTitle: "MechTree",
+        appSubtitle: "Albero Diagnostico · Auto, Moto, Bici e Monopattino",
+        vehAll: "Tutti",
+        vehCar: "Auto",
+        vehMoto: "Moto",
+        vehBike: "Bici",
+        vehScooter: "Monopattino",
+        btnExpand: "Espandi",
+        btnCollapse: "Comprimi",
+        btnCenter: "Centra",
+        legRoot: "Inizio / Sistema",
+        legCheck: "Sintomo / Verifica",
+        legSol: "Causa / Soluzione",
+        legHint: "Tocca: scheda + espandi · Comprimi con il pulsante nella scheda",
+        searchPlaceholder: "Cerca motore, carburatore, batteria...",
+        matchesLabel: "risultati",
+        cardWhatTitle: "Cosa potrebbe succedere?",
+        cardImageTitle: "Come si vede il pezzo",
+        cardPartsTitle: "Dove comprare il pezzo",
+        partsNew: "Nuovo",
+        partsUsed: "Usato",
+        partsNewWord: "nuovo",
+        partsUsedWord: "usato",
+        partsHint: "Controlla prezzo e compatibilità prima di acquistare.",
+        cardCheckTitle: "Cosa fare ora",
+        cardHowTitle: "Come verificarlo, passo dopo passo",
+        cardToolsTitle: "Ti serve",
+        cardYesTitle: "Se SÌ, vedrai o sentirai",
+        cardNoTitle: "Se NO, vedrai o sentirai",
+        cardChoiceHint: "Scegli la risposta che corrisponde a ciò che hai visto o sentito.",
+        cardWorkshopNote: "Non hai l'attrezzo o non ti senti sicuro? Un'officina lo fa in pochi minuti.",
+        levels: { 1: "Facile · senza attrezzi", 2: "Con un attrezzo semplice", 3: "Meglio in officina" },
+        cardNextTitle: "Prossimi passi",
+        cardParentLabel: "Precedente:",
+        collapseChildren: "Comprimi ramo",
+        expandChildren: "Espandi ramo",
+        setupVehicleTitle: "Cosa vuoi controllare?",
+        setupVehicleSub: "Scegli una scheda per iniziare. Potrai cambiare veicolo dopo.",
+        setupLangTitle: "Scegli la lingua",
+        setupLangSub: "Useremo questa lingua per tutte le spiegazioni.",
+        setupTapHint: "Tocca un nodo dell'albero per vedere i passi successivi.",
+        leafNodeMsg: "Sei alla fine di questo ramo: è la causa più probabile. Se non si risolve, prenota l'officina.",
+        types: { root: "INIZIO", check: "VERIFICA", solution: "SOLUZIONE" },
+        vehicles: { all: "TUTTI", car: "AUTO", moto: "MOTO", bike: "BICI", scooter: "MONOPATTINO" }
+      }
+    };
+
+    // =========================================================================
+    // 2. TAGS DICTIONARY (MULTILINGUAL)
+    // =========================================================================
+    const TAGS_DATA = [
+      { id: "motor", icon: "fa-engine", labels: { es: "motor", en: "engine", de: "motor", fr: "moteur", it: "motore" } },
+      { id: "carburador", icon: "fa-gas-pump", labels: { es: "carburador", en: "carburetor", de: "vergaser", fr: "carburateur", it: "carburatore" } },
+      { id: "bateria", icon: "fa-car-battery", labels: { es: "batería", en: "battery", de: "batterie", fr: "batterie", it: "batteria" } },
+      { id: "encendido", icon: "fa-bolt", labels: { es: "encendido", en: "ignition", de: "zündung", fr: "allumage", it: "accensione" } },
+      { id: "inyeccion", icon: "fa-syringe", labels: { es: "inyección", en: "injection", de: "einspritzung", fr: "injection", it: "iniezione" } },
+      { id: "combustible", icon: "fa-droplet", labels: { es: "combustible", en: "fuel", de: "kraftstoff", fr: "carburant", it: "carburante" } },
+      { id: "refrigeracion", icon: "fa-temperature-high", labels: { es: "sobrecalentamiento", en: "overheating", de: "überhitzung", fr: "surchauffe", it: "surriscaldamento" } },
+      { id: "frenos", icon: "fa-compact-disc", labels: { es: "frenos", en: "brakes", de: "bremsen", fr: "freins", it: "freni" } },
+      { id: "arranque", icon: "fa-key", labels: { es: "no arranca", en: "no start", de: "startet nicht", fr: "ne démarre pas", it: "non parte" } },
+      { id: "coche", icon: "fa-car", labels: { es: "coche", en: "car", de: "auto", fr: "voiture", it: "auto" } },
+      { id: "moto", icon: "fa-motorcycle", labels: { es: "moto", en: "motorcycle", de: "motorrad", fr: "moto", it: "moto" } },
+      { id: "bici", icon: "fa-bicycle", labels: { es: "bici", en: "bike", de: "fahrrad", fr: "vélo", it: "bici" } },
+      { id: "patinete", icon: "fa-bolt", labels: { es: "patinete", en: "scooter", de: "roller", fr: "trottinette", it: "monopattino" } }
+    ];
+
+    // =========================================================================
+    // 2b. PLAIN-LANGUAGE HOW-TO FOR EVERY NODE (steps + what SÍ / NO looks like)
+    // =========================================================================
+    const HOWTO = {
+      root: {
+        level: 1,
+        tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
+        steps: {
+          es: ["Mira qué tienes delante: coche, moto, bici (¿lleva batería? entonces es eléctrica) o patinete eléctrico.", "Piensa en lo que notas: no arranca, no avanza, se calienta o frena mal.", "Toca la rama que mejor describa lo que ves. Si no lo tienes claro, empieza por la de 'no arranca / no avanza'."],
+          en: ["Look at what's in front of you: car, motorcycle, bicycle (a battery means it's electric), or electric scooter.", "What do you notice: it won't start, won't move, overheats, or brakes badly?", "Tap the branch that best matches what you see. If unsure, start with 'won't start / won't move'."],
+          de: ["Sehen Sie sich das Fahrzeug an: Auto, Motorrad, Fahrrad (mit Akku = E-Bike) oder E-Roller.", "Was fällt auf: startet nicht, bewegt sich nicht, überhitzt oder bremst schlecht?", "Tippen Sie auf den passenden Zweig. Im Zweifel bei 'startet nicht / bewegt sich nicht' beginnen."],
+          fr: ["Regardez ce que vous avez : voiture, moto, vélo (avec batterie = électrique) ou trottinette électrique.", "Quel symptôme : ne démarre pas, n'avance pas, surchauffe ou freine mal ?", "Touchez la branche qui correspond le mieux. En cas de doute, commencez par « ne démarre pas / n'avance pas »."],
+          it: ["Guarda cosa hai davanti: auto, moto, bici (con batteria = elettrica) o monopattino elettrico.", "Cosa noti: non parte, non si muove, surriscalda o frena male?", "Tocca il ramo che descrive meglio ciò che vedi. Se non sai, inizia da 'non parte / non si muove'."]
+        }
+      },
+      moto_no_start: {
+        level: 1,
+        tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
+        steps: {
+          es: ["Gira la llave o pulsa el botón sin tocar nada más.", "Mira el tablero: ¿se encienden las luces con brillo normal?", "Si es de inyección, escucha al dar contacto: durante 2 segundos debe oírse un zumbido corto desde el depósito.", "Pulsa el arranque 2 o 3 segundos y escucha: ¿hace un clic, gira despacio o gira con fuerza?"],
+          en: ["Turn the key or press the button without touching anything else.", "Look at the dashboard: do the lights come on at normal brightness?", "If it's fuel-injected, listen when you switch on: a short buzz should come from the tank for about 2 seconds.", "Press the starter for 2–3 seconds and listen: a single click, slow cranking, or strong cranking?"],
+          de: ["Schlüssel drehen oder Knopf drücken, ohne sonst etwas zu berühren.", "Cockpit ansehen: Leuchten die Lichter normal hell?", "Bei Einspritzung nach dem Einschalten lauschen: etwa 2 Sekunden ein kurzes Summen aus dem Tank.", "Starter 2–3 Sekunden drücken: nur ein Klicken, langsam oder kräftig drehen?"],
+          fr: ["Tournez la clé ou appuyez sur le bouton sans rien toucher d'autre.", "Regardez le tableau de bord : les voyants s'allument-ils normalement ?", "Si elle est à injection, écoutez au contact : un court ronronnement vient du réservoir pendant 2 secondes.", "Actionnez le démarreur 2 à 3 secondes : un seul clic, rotation lente ou rotation franche ?"],
+          it: ["Gira la chiave o premi il pulsante senza toccare nient'altro.", "Guarda il quadro: le spie si accendono con normale luminosità?", "Se è a iniezione, ascolta girando la chiave: per 2 secondi si sente un breve ronzio dal serbatoio.", "Premi l'avviamento per 2-3 secondi: un solo clic, gira lento o gira forte?"]
+        },
+        yes: {
+          es: "El motor gira con un rumor continuo ('rum-rum-rum') aunque no arranque, y el tablero se ve bien.",
+          en: "The engine turns with a steady 'rr-rr-rr' sound even if it doesn't fire, and the dashboard is bright.",
+          de: "Der Motor dreht gleichmäßig ('rr-rr-rr'), auch ohne Zündung, und das Cockpit ist hell.",
+          fr: "Le moteur tourne avec un bruit régulier (« rr-rr-rr ») même sans démarrer, et le tableau est bien éclairé.",
+          it: "Il motore gira con rumore regolare ('rr-rr-rr') anche senza accendersi, e il quadro è luminoso."
+        },
+        no: {
+          es: "Solo oyes un clic seco, el motor gira casi sin fuerzas o el tablero queda apagado.",
+          en: "You only hear a dry click, the engine barely turns, or the dashboard stays dark.",
+          de: "Nur ein trockenes Klicken, der Motor dreht kaum, oder das Cockpit bleibt dunkel.",
+          fr: "Vous n'entendez qu'un clic sec, le moteur tourne à peine, ou le tableau reste éteint.",
+          it: "Senti solo un clic secco, il motore gira appena, o il quadro resta spento."
+        }
+      },
+      car_no_start: {
+        level: 1,
+        tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
+        steps: {
+          es: ["Sube, cierra la puerta y gira la llave (o pulsa el botón) sin pisar el acelerador.", "Mira el tablero: las luces deben encenderse con brillo normal.", "Escucha durante 2 o 3 segundos el sonido del motor de arranque.", "Prueba una segunda vez: un contacto flojo a veces hace que arranque al intentarlo de nuevo."],
+          en: ["Get in, close the door and turn the key (or press the button) without touching the accelerator.", "Look at the dashboard: the lights should come on at normal brightness.", "Listen for 2–3 seconds to the sound of the starter motor.", "Try a second time: a loose contact sometimes lets it start on the next try."],
+          de: ["Einstellen, Tür schließen und Schlüssel drehen (oder Knopf drücken), ohne das Gaspedal zu berühren.", "Cockpit prüfen: Die Lichter sollten normal hell angehen.", "2–3 Sekunden lang das Geräusch des Anlassers beachten.", "Ein zweites Mal probieren: Ein loser Kontakt genügt manchmal für den zweiten Versuch."],
+          fr: ["Montez, fermez la porte et tournez la clé (ou appuyez sur le bouton) sans toucher l'accélérateur.", "Regardez le tableau de bord : les voyants doivent s'allumer normalement.", "Écoutez le bruit du démarreur pendant 2 à 3 secondes.", "Réessayez une fois : un contact lâche suffit parfois pour démarrer au deuxième essai."],
+          it: ["Sali, chiudi la porta e gira la chiave (o premi il pulsante) senza premere l'acceleratore.", "Guarda il quadro: le spie devono accendersi con normale luminosità.", "Ascolta per 2-3 secondi il rumore del motorino d'avviamento.", "Riprova una volta: un contatto allentato a volte fa partire al secondo tentativo."]
+        },
+        yes: {
+          es: "Oyes un 'rum-rum-rum' constante y con fuerza, pero el motor no llega a encenderse.",
+          en: "You hear a strong, even 'rr-rr-rr', but the engine doesn't fire.",
+          de: "Sie hören ein kräftiges, gleichmäßiges 'rr-rr-rr', aber der Motor zündet nicht.",
+          fr: "Vous entendez un « rr-rr-rr » franc et régulier, mais le moteur ne démarre pas.",
+          it: "Senti un 'rr-rr-rr' forte e regolare, ma il motore non si accende."
+        },
+        no: {
+          es: "Oyes clics rápidos ('tac-tac-tac'), gira muy despacio o no suena nada al girar la llave.",
+          en: "You hear rapid clicks ('tac-tac-tac'), it turns very slowly, or nothing happens at all.",
+          de: "Schnelles Klicken ('tac-tac-tac'), sehr langsames Drehen oder gar nichts.",
+          fr: "Vous entendez des clics rapides (« tac-tac-tac »), une rotation très lente, ou rien du tout.",
+          it: "Senti clic rapidi ('tac-tac-tac'), gira molto lento, o non succede nulla."
+        }
+      },
+      shared_overheat: {
+        level: 1,
+        tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
+        steps: {
+          es: ["En cuanto veas la aguja en rojo o el testigo de temperatura, para y apaga el motor. No sigas conduciendo.", "Espera 20 minutos sin abrir el tapón del radiador ni el del depósito: el líquido caliente puede quemar.", "Ya frío, mira el bote transparente del refrigerante: debe estar entre las marcas MIN y MAX.", "Arranca el motor 1 minuto y mira si el ventilador (la hélice del radiador) gira."],
+          en: ["As soon as the needle is in the red or the warning light comes on, stop and switch off the engine. Don't keep driving.", "Wait 20 minutes without opening the radiator cap or the reservoir: hot coolant can burn you.", "Once cold, look at the translucent coolant reservoir: the level should be between MIN and MAX.", "Start the engine for 1 minute and watch whether the radiator fan spins."],
+          de: ["Sobald die Nadel im roten Bereich steht oder die Warnleuchte angeht: anhalten und Motor aus. Nicht weiterfahren.", "20 Minuten warten, ohne Kühlerdeckel oder Ausgleichsbehälter zu öffnen: heißes Kühlmittel verbrüht.", "Kalt den durchsichtigen Kühlmittelbehälter prüfen: Stand zwischen MIN und MAX.", "Motor 1 Minute laufen lassen und prüfen, ob der Kühlerlüfter dreht."],
+          fr: ["Dès que l'aiguille est au rouge ou que le voyant s'allume, arrêtez-vous et coupez le moteur. Ne continuez pas.", "Attendez 20 minutes sans ouvrir le bouchon du radiateur ni le réservoir : le liquide chaud peut brûler.", "À froid, regardez le réservoir transparent : le niveau doit être entre MIN et MAX.", "Faites tourner le moteur 1 minute et regardez si le ventilateur tourne."],
+          it: ["Appena l'indicatore entra nel rosso o si accende la spia, fermati e spegni il motore. Non continuare a guidare.", "Aspetta 20 minuti senza aprire il tappo del radiatore né il serbatoio: il liquido caldo può ustionare.", "A freddo, guarda il serbatoio trasparente: il livello deve stare tra MIN e MAX.", "Avvia il motore per 1 minuto e controlla se la ventola gira."]
+        },
+        yes: {
+          es: "El ventilador gira y el líquido está entre MIN y MAX.",
+          en: "The fan spins and the coolant level is between MIN and MAX.",
+          de: "Der Lüfter dreht und der Stand liegt zwischen MIN und MAX.",
+          fr: "Le ventilateur tourne et le liquide est entre MIN et MAX.",
+          it: "La ventola gira e il liquido è tra MIN e MAX."
+        },
+        no: {
+          es: "El ventilador no gira, o el líquido está por debajo de MIN / no se ve.",
+          en: "The fan doesn't spin, or the coolant is below MIN / not visible.",
+          de: "Der Lüfter dreht nicht, oder das Kühlmittel steht unter MIN / ist nicht sichtbar.",
+          fr: "Le ventilateur ne tourne pas, ou le liquide est sous MIN / invisible.",
+          it: "La ventola non gira, o il liquido è sotto MIN / non si vede."
+        }
+      },
+      shared_brakes: {
+        level: 1,
+        tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
+        steps: {
+          es: ["Con el vehículo parado y el motor apagado, pisa el freno (o aprieta la maneta) varias veces hasta que se endurezca.", "Pisa y mantén pulsado: el pedal debe quedarse arriba y firme, no hundirse hasta el suelo.", "Conduce despacio y frena: escucha si chirría y nota si vibra el volante o el manillar.", "Mira el bote del líquido de frenos: debe estar entre MIN y MAX."],
+          en: ["With the vehicle stopped and the engine off, press the brake pedal (or lever) several times until it gets firm.", "Press and hold: the pedal should stay high and firm, not sink to the floor.", "Drive slowly and brake: listen for squealing and feel whether the wheel or handlebar vibrates.", "Look at the brake fluid reservoir: it should be between MIN and MAX."],
+          de: ["Bei stehendem Fahrzeug und ausgeschaltetem Motor das Bremspedal (oder den Hebel) mehrmals drücken, bis es fest wird.", "Halten Sie es gedrückt: Das Pedal muss oben bleiben, nicht durchsacken.", "Langsam fahren und bremsen: Quietschen hören und prüfen, ob Lenkrad oder Lenker vibrieren.", "Bremsflüssigkeitsbehälter prüfen: Stand zwischen MIN und MAX."],
+          fr: ["Véhicule à l'arrêt, moteur éteint, appuyez plusieurs fois sur la pédale (ou le levier) jusqu'à ce qu'elle devienne dure.", "Gardez la pression : la pédale doit rester haute et ferme, pas descendre jusqu'au plancher.", "Roulez lentement et freinez : écoutez les grincements et sentez si le volant ou le guidon vibre.", "Regardez le réservoir de liquide de frein : entre MIN et MAX."],
+          it: ["A veicolo fermo e motore spento, premi il freno (o la leva) più volte finché non diventa duro.", "Tieni premuto: il pedale deve restare alto e saldo, non affondare fino al pavimento.", "Guida piano e frena: ascolta se fischia e senti se vibra il volante o il manubrio.", "Controlla il serbatoio del liquido freni: deve stare tra MIN e MAX."]
+        },
+        yes: {
+          es: "Pedal firme que frena desde arriba, sin chirridos ni vibraciones.",
+          en: "Firm pedal that brakes from the top, with no squeal or vibration.",
+          de: "Festes Pedal, bremst von oben, kein Quietschen oder Vibrieren.",
+          fr: "Pédale ferme qui freine dès le haut, sans grincement ni vibration.",
+          it: "Pedale saldo che frena dall'alto, senza fischi né vibrazioni."
+        },
+        no: {
+          es: "El pedal se hunde mucho o se siente esponjoso, o hay chirrido o vibración al frenar.",
+          en: "The pedal sinks a lot or feels spongy, or there's squealing or vibration when braking.",
+          de: "Das Pedal sinkt tief durch oder wirkt schwammig, oder es quietscht / vibriert beim Bremsen.",
+          fr: "La pédale s'enfonce trop ou est molle, ou il y a grincement / vibration au freinage.",
+          it: "Il pedale affonda troppo o è spugnoso, oppure c'è fischio o vibrazione in frenata."
+        }
+      },
+      moto_spark_check: {
+        level: 2,
+        tools: { es: "Llave de bujías o dado del tamaño de la bujía, un trapo grueso o guantes y, si puedes, una bujía nueva.", en: "A spark plug socket or correctly sized wrench, a thick rag or gloves, and ideally a new spark plug.", de: "Zündkerzenstecker oder passender Schlüssel, dicker Lappen oder Handschuhe, am besten eine neue Kerze.", fr: "Une clé à bougie de la bonne taille, un chiffon épais ou des gants et, si possible, une bougie neuve.", it: "Una chiave per candele della misura giusta, un panno spesso o guanti e, se puoi, una candela nuova." },
+        steps: {
+          es: ["Apaga la moto y espera 10 minutos a que se enfríe. Quita la tapa que cubre la bujía (va en la parte alta del motor).", "Con la llave, gira la bujía hacia la izquierda y sácala sin dejarla caer.", "Vuelve a enchufar el cable o capuchón en la bujía que acabas de sacar.", "Apoya la parte metálica roscada contra una pieza metálica sin pintura del motor y sostenla con el trapo o el guante.", "Pon el contacto y pulsa el arranque 2 o 3 segundos, una sola vez, mirando la punta en un sitio con poca luz.", "Hazlo lejos del depósito de gasolina y no mantengas el arranque más de 5 segundos seguidos."],
+          en: ["Switch off and wait 10 minutes for the engine to cool. Remove the cap covering the spark plug (usually on top of the engine).", "Use the socket to turn the plug anticlockwise and take it out without dropping it.", "Plug the lead or cap back onto the spark plug you just removed.", "Rest the threaded metal part against a bare, unpainted metal part of the engine; hold it with the rag or glove.", "Switch on and press the starter for 2–3 seconds, once only, watching the tip in a dim place.", "Do this away from the fuel tank and never crank for more than 5 seconds at a time."],
+          de: ["Motor aus und 10 Minuten abkühlen lassen. Die Abdeckung über der Zündkerze entfernen (meist oben am Motor).", "Mit dem Stecker die Kerze gegen den Uhrzeigersinn drehen und vorsichtig herausnehmen.", "Kabel oder Stecker wieder auf die herausgenommene Kerze stecken.", "Das Gewinde an ein blankes, unlackiertes Metallteil des Motors halten und mit Lappen oder Handschuh festhalten.", "Zündung an, Starter 2–3 Sekunden betätigen (nur einmal) und die Spitze an einem dunklen Ort beobachten.", "Nicht in der Nähe des Tanks machen und nie länger als 5 Sekunden am Stück starten."],
+          fr: ["Coupez le contact et attendez 10 minutes que le moteur refroidisse. Retirez le cache qui recouvre la bougie (en haut du moteur).", "Avec la clé, dévissez la bougie dans le sens antihoraire et sortez-la sans la faire tomber.", "Rebranchez le fil ou l'antiparasite sur la bougie que vous venez de sortir.", "Posez la partie filetée contre une pièce métallique nue du moteur et tenez-la avec le chiffon ou le gant.", "Mettez le contact, actionnez le démarreur 2 à 3 secondes (une seule fois) et regardez la pointe dans un endroit peu éclairé.", "Faites-le loin du réservoir et ne dépassez jamais 5 secondes de démarreur d'affilée."],
+          it: ["Spegni la moto e aspetta 10 minuti che si raffreddi. Togli il coperchio che copre la candela (di solito in alto al motore).", "Con la chiave gira la candela in senso antiorario ed estraila senza farla cadere.", "Ricollega il cavo o la pipetta alla candela che hai appena tolto.", "Appoggia la parte filettata su un pezzo metallico nudo del motore e tienila con il panno o il guanto.", "Gira la chiave e premi l'avviamento 2-3 secondi (una sola volta), guardando la punta in un luogo poco illuminato.", "Fallo lontano dal serbatoio e non tenere l'avviamento più di 5 secondi di seguito."]
+        },
+        yes: {
+          es: "Salta una chispa azul o blanca, nítida y de golpe. Eso significa SÍ hay chispa.",
+          en: "A sharp blue or white spark jumps at once. That means YES, there is spark.",
+          de: "Ein klarer blauer oder weißer Funke springt sofort. Das bedeutet JA, es ist ein Funke da.",
+          fr: "Une étincelle bleue ou blanche, nette, jaillit d'un coup. C'est OUI, il y a bien une étincelle.",
+          it: "Salta una scintilla blu o bianca, netta e improvvisa. Significa SÌ, c'è scintilla."
+        },
+        no: {
+          es: "No salta nada, o se ve una chispa amarillenta y muy débil. Eso significa NO hay chispa.",
+          en: "Nothing jumps, or you only see a faint yellowish spark. That means NO spark.",
+          de: "Es springt nichts, oder nur ein schwacher gelblicher Funke. Das bedeutet NEIN, kein Funke.",
+          fr: "Rien ne jaillit, ou seulement une étincelle jaunâtre et très faible. C'est NON, pas d'étincelle.",
+          it: "Non salta nulla, o si vede solo una scintilla giallastra e debolissima. Significa NO, non c'è scintilla."
+        }
+      },
+      moto_fuel_system: {
+        level: 1,
+        tools: { es: "Nada; la linterna del móvil ayuda.", en: "Nothing; a phone torch helps.", de: "Nichts; eine Taschenlampe hilft.", fr: "Rien ; la lampe du téléphone aide.", it: "Niente; aiuta la torcia del telefono." },
+        steps: {
+          es: ["Abre la tapa del depósito y mira con la linterna: debe haber gasolina.", "Busca el grifo debajo del depósito y ponlo en ON o RES (no en OFF).", "Mira la pieza que sale del depósito: si ves un tubo grueso y tornillos es carburador; si ves un enchufe eléctrico es inyección.", "Si al intentar arrancar huele mucho a gasolina sin quemar, puede estar ahogada."],
+          en: ["Open the tank cap and look inside with a light: there should be fuel.", "Find the tap under the tank and set it to ON or RES (not OFF).", "Look at the part coming out of the tank: a thick hose and screws means carburettor; an electrical connector means injection.", "If it smells strongly of unburnt fuel when cranking, it may be flooded."],
+          de: ["Tankdeckel öffnen und mit Licht hineinschauen: Benzin muss vorhanden sein.", "Den Benzinhahn unter dem Tank suchen und auf ON oder RES stellen (nicht OFF).", "Das Teil am Tankausgang ansehen: dicker Schlauch und Schrauben = Vergaser; ein elektrischer Stecker = Einspritzung.", "Riecht es beim Starten stark nach unverbranntem Benzin, kann er überflutet sein."],
+          fr: ["Ouvrez le bouchon et regardez avec une lumière : il doit y avoir de l'essence.", "Trouvez le robinet sous le réservoir et mettez-le sur ON ou RES (pas OFF).", "Regardez la pièce à la sortie du réservoir : gros tuyau et vis = carburateur ; connecteur électrique = injection.", "Si ça sent fort l'essence imbrûlée au démarrage, le moteur est peut-être noyé."],
+          it: ["Apri il tappo e guarda con una luce: deve esserci benzina.", "Trova il rubinetto sotto il serbatoio e mettilo su ON o RES (non OFF).", "Guarda il pezzo all'uscita del serbatoio: tubo grosso e viti = carburatore; connettore elettrico = iniezione.", "Se durante l'avviamento sente forte odore di benzina non bruciata, può essere allagato."]
+        },
+        yes: {
+          es: "Hay gasolina, el grifo está abierto y el olor es normal a escape, no a gasolina cruda.",
+          en: "There is fuel, the tap is open, and the smell is normal exhaust, not raw fuel.",
+          de: "Benzin ist da, der Hahn ist offen, und es riecht normal nach Auspuff, nicht nach rohem Benzin.",
+          fr: "Il y a de l'essence, le robinet est ouvert et l'odeur est normale d'échappement, pas d'essence brute.",
+          it: "C'è benzina, il rubinetto è aperto e l'odore è normale di scarico, non di benzina grezza."
+        },
+        no: {
+          es: "El depósito está vacío, el grifo está cerrado o huele fuertemente a gasolina sin quemar.",
+          en: "The tank is empty, the tap is closed, or it smells strongly of unburnt fuel.",
+          de: "Der Tank ist leer, der Hahn ist zu, oder es riecht stark nach unverbranntem Benzin.",
+          fr: "Le réservoir est vide, le robinet est fermé, ou ça sent fort l'essence imbrûlée.",
+          it: "Il serbatoio è vuoto, il rubinetto è chiuso, o sente forte odore di benzina non bruciata."
+        }
+      },
+      car_battery_check: {
+        level: 2,
+        tools: { es: "Un multímetro o probador de batería barato, guantes y un cepillo viejo.", en: "A multimeter or cheap battery tester, gloves and an old brush.", de: "Multimeter oder günstiger Batterietester, Handschuhe und eine alte Bürste.", fr: "Un multimètre ou un testeur de batterie pas cher, des gants et une vieille brosse.", it: "Un multimetro o un tester per batteria economico, guanti e una spazzola vecchia." },
+        steps: {
+          es: ["Apaga el motor, las luces y la radio, y espera 10 minutos.", "Mira los bornes: si tienen costra blanca o verde, límpialos con agua, bicarbonato y un cepillo, con guantes.", "Pon el multímetro en V de corriente continua (símbolo V con una línea recta).", "Punta roja al borne +, punta negra al borne -. Lee la cifra sin tocar nada más: es la tensión en reposo.", "Pide a alguien que gire la llave mientras miras la pantalla: la cifra no debe bajar de 9,6. No dejes que las puntas se toquen."],
+          en: ["Switch off the engine, lights and radio, then wait 10 minutes.", "Look at the terminals: if they have white or green crust, clean them with water, bicarbonate and a brush, wearing gloves.", "Set the multimeter to DC volts (a V with a straight line).", "Red probe on the + terminal, black probe on the - terminal. Read the number without touching anything else: that's the resting voltage.", "Have someone turn the key while you watch the screen: the reading must not drop below 9.6. Keep the probes from touching each other."],
+          de: ["Motor, Licht und Radio ausschalten und 10 Minuten warten.", "Pole ansehen: Bei weißem oder grünem Belag mit Wasser, Backsoda und Bürste reinigen (Handschuhe tragen).", "Multimeter auf Gleichspannung stellen (V mit gerader Linie).", "Rote Spitze an +, schwarze an -. Zahl ablesen, ohne sonst etwas zu berühren: das ist die Ruhespannung.", "Jemand soll den Schlüssel drehen, während Sie die Anzeige beobachten: unter 9,6 V darf sie nicht fallen. Spitzen nicht gegenseitig berühren lassen."],
+          fr: ["Coupez le moteur, les phares et la radio, puis attendez 10 minutes.", "Regardez les bornes : s'il y a une croûte blanche ou verte, nettoyez avec eau, bicarbonate et brosse, avec des gants.", "Réglez le multimètre sur les volts continus (V avec une ligne droite).", "Pointe rouge sur le +, pointe noire sur le -. Lisez sans rien toucher d'autre : c'est la tension au repos.", "Demandez à quelqu'un de tourner la clé pendant que vous regardez : la valeur ne doit pas descendre sous 9,6. Évitez que les pointes se touchent."],
+          it: ["Spegni motore, luci e radio, poi aspetta 10 minuti.", "Guarda i poli: se hanno incrostazioni bianche o verdi, pulisci con acqua, bicarbonato e spazzola, con i guanti.", "Imposta il multimetro sui volt in corrente continua (V con una linea dritta).", "Punta rossa sul +, nera sul -. Leggi il valore senza toccare altro: è la tensione a riposo.", "Chiedi a qualcuno di girare la chiave mentre guardi il display: il valore non deve scendere sotto 9,6. Non far toccare le punte."]
+        },
+        yes: {
+          es: "En reposo marca 12,4 V o más (12,6 V = batería llena) y al arrancar no baja de 9,6 V.",
+          en: "It reads 12.4 V or more at rest (12.6 V = full) and doesn't drop below 9.6 V while cranking.",
+          de: "Ruhespannung 12,4 V oder mehr (12,6 V = voll) und beim Starten nicht unter 9,6 V.",
+          fr: "Au repos, 12,4 V ou plus (12,6 V = pleine) et pas de chute sous 9,6 V au démarrage.",
+          it: "A riposo 12,4 V o più (12,6 V = piena) e in avviamento non scende sotto 9,6 V."
+        },
+        no: {
+          es: "En reposo marca menos de 12,2 V o al arrancar cae por debajo de 9,6 V.",
+          en: "It reads less than 12.2 V at rest or drops below 9.6 V while cranking.",
+          de: "Ruhespannung unter 12,2 V oder Abfall unter 9,6 V beim Starten.",
+          fr: "Moins de 12,2 V au repos ou chute sous 9,6 V au démarrage.",
+          it: "Meno di 12,2 V a riposo o calo sotto 9,6 V in avviamento."
+        }
+      },
+      car_fuel_air: {
+        level: 3,
+        tools: { es: "Un lector OBD2 (se enchufa debajo del volante) o acudir a un taller.", en: "An OBD2 reader (plugs in under the steering wheel) or a workshop visit.", de: "Ein OBD2-Lesegerät (kommt unters Lenkrad) oder eine Werkstatt.", fr: "Une valise OBD2 (se branche sous le volant) ou un passage au garage.", it: "Un lettore OBD2 (si collega sotto il volante) o un'officina." },
+        steps: {
+          es: ["Busca la toma OBD2: un enchufe negro debajo del volante, a la altura de las rodillas.", "Con el contacto puesto y el motor parado, enchufa el lector y elige 'leer códigos'.", "Anota el código que sale (por ejemplo P0335 o P0101) y elige esa rama.", "Si no tienes lector: pon el contacto y escucha cerca del depósito. Si oyes un zumbido de 2 segundos, la bomba funciona; si no, es probable que sea la bomba o el filtro."],
+          en: ["Find the OBD2 socket: a black plug under the dashboard near your knees.", "With the ignition on and the engine off, plug in the reader and choose 'read codes'.", "Write down the code shown (for example P0335 or P0101) and follow that branch.", "Without a reader: switch on and listen near the fuel tank. A 2-second hum means the pump runs; silence points to the pump or filter."],
+          de: ["OBD2-Buchse suchen: schwarzer Stecker unter dem Lenkrad, etwa auf Knöchelhöhe.", "Zündung an, Motor aus: Lesegerät anschließen und 'Fehlercodes lesen' wählen.", "Code notieren (z. B. P0335 oder P0101) und den passenden Zweig wählen.", "Ohne Lesegerät: Zündung an und in Tanknähe lauschen. 2 Sekunden Summen = Pumpe läuft; Stille = eher Pumpe oder Filter."],
+          fr: ["Trouvez la prise OBD2 : un connecteur noir sous le volant, au niveau des genoux.", "Contact mis, moteur arrêté, branchez la valise et choisissez « lire les codes ».", "Notez le code affiché (par exemple P0335 ou P0101) et suivez cette branche.", "Sans valise : mettez le contact et écoutez près du réservoir. Un ronronnement de 2 secondes = pompe OK ; le silence = plutôt pompe ou filtre."],
+          it: ["Trova la presa OBD2: una spina nera sotto il volante, all'altezza delle ginocchia.", "Con la chiave girata e motore spento, collega il lettore e scegli 'leggere codici'.", "Annota il codice mostrato (per esempio P0335 o P0101) e segui quel ramo.", "Senza lettore: gira la chiave e ascolta vicino al serbatoio. Un ronzio di 2 secondi = pompa OK; silenzio = più probabilmente pompa o filtro."]
+        },
+        yes: {
+          es: "Aparece un código de sensor o de inyección y el motor gira con fuerza sin arrancar.",
+          en: "A sensor or injection code appears and the engine cranks strongly without firing.",
+          de: "Ein Sensor- oder Einspritzcode erscheint und der Motor dreht kräftig ohne Zündung.",
+          fr: "Un code capteur ou injection apparaît et le moteur tourne bien sans démarrer.",
+          it: "Appare un codice sensore o iniezione e il motore gira forte senza accendersi."
+        },
+        no: {
+          es: "No aparece ningún código y tampoco oyes el zumbido de la bomba al dar contacto.",
+          en: "No code appears and you don't hear the pump hum when switching on.",
+          de: "Kein Code und auch kein Pumpensummen beim Einschalten.",
+          fr: "Aucun code et aucun ronronnement de pompe au contact.",
+          it: "Nessun codice e nessun ronzio della pompa girando la chiave."
+        }
+      },
+      bike_issue: {
+        level: 1,
+        tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
+        steps: {
+          es: ["Mira si la bici lleva batería en el cuadro o bajo el sillín y una pantalla en el manillar: entonces es eléctrica.", "Si es eléctrica, pulsa el botón de encendido y mira si se enciende la pantalla o las luces.", "Gira los pedales con la rueda trasera levantada y comprueba que la cadena mueve la rueda.", "Gira las dos ruedas con la bici levantada: deben girar libres, sin rozar con los frenos."],
+          en: ["Look for a battery on the frame or under the saddle and a display on the handlebar: that means it's electric.", "If it is, press the power button and see whether the display or lights come on.", "Turn the pedals with the rear wheel lifted and check that the chain turns the wheel.", "Spin both wheels with the bike lifted: they should turn freely without rubbing the brakes."],
+          de: ["Prüfen Sie, ob am Rahmen oder unter dem Sattel ein Akku und am Lenker ein Display sitzt: dann ist es ein E-Bike.", "Einschalten und prüfen, ob Display oder Licht angehen.", "Treten Sie die Pedale bei angehobenem Hinterrad und prüfen Sie, ob die Kette das Rad dreht.", "Drehen Sie beide Räder bei angehobenem Rad: sie müssen frei laufen, ohne die Bremsen zu streifen."],
+          fr: ["Regardez s'il y a une batterie sur le cadre ou sous la selle et un écran au guidon : c'est un vélo électrique.", "Allumez-le et regardez si l'écran ou les feux s'allument.", "Tournez les pédales avec la roue arrière soulevée et vérifiez que la chaîne entraîne la roue.", "Faites tourner les deux roues : elles doivent tourner librement sans frotter les freins."],
+          it: ["Controlla se c'è una batteria sul telaio o sotto la sella e un display sul manubrio: allora è elettrica.", "Accendila e guarda se si accende il display o le luci.", "Gira i pedali con la ruota posteriore sollevata e controlla che la catena muova la ruota.", "Fai girare entrambe le ruote: devono girare libere senza sfregare i freni."]
+        },
+        yes: {
+          es: "La pantalla o las luces encienden y, al pedalear, la rueda trasera gira (con o sin empuje del motor).",
+          en: "The display or lights come on and, when you pedal, the rear wheel turns (with or without motor assistance).",
+          de: "Display oder Licht gehen an und beim Treten dreht sich das Hinterrad (mit oder ohne Motorunterstützung).",
+          fr: "L'écran ou les feux s'allument et, au pédalage, la roue arrière tourne (avec ou sans assistance).",
+          it: "Il display o le luci si accendono e, pedalando, la ruota posteriore gira (con o senza assistenza)."
+        },
+        no: {
+          es: "La pantalla no enciende ni cargando, la cadena no mueve la rueda o algún freno roza.",
+          en: "The display won't light even when charged, the chain doesn't turn the wheel, or a brake rubs.",
+          de: "Das Display bleibt auch geladen dunkel, die Kette dreht das Rad nicht, oder eine Bremse schleift.",
+          fr: "L'écran ne s'allume pas même chargé, la chaîne n'entraîne pas la roue, ou un frein frotte.",
+          it: "Il display non si accende nemmeno carico, la catena non muove la ruota, o un freno sfrega."
+        }
+      },
+      scooter_issue: {
+        level: 1,
+        tools: { es: "Nada; ten a mano el cargador original.", en: "Nothing; keep the original charger handy.", de: "Nichts; das Original-Ladegerät bereithalten.", fr: "Rien ; gardez le chargeur d'origine à portée.", it: "Niente; tieni a portata il caricabatterie originale." },
+        steps: {
+          es: ["Pulsa el botón de encendido y mira si se enciende la pantalla o alguna luz.", "Si no enciende, enchufa el cargador original 30 minutos y vuelve a probar.", "Si enciende pero no avanza, levanta el patinete y acciona el acelerador con mucho cuidado: escucha si el motor zumba y mira si gira la rueda.", "Comprueba que el freno no quede apretado y que la rueda gire libre con el patinete apagado."],
+          en: ["Press the power button and see whether the display or any light comes on.", "If it doesn't, plug in the original charger for 30 minutes and try again.", "If it lights up but won't move, lift the scooter and press the throttle very gently: listen for the motor and watch the wheel.", "Check that the brake isn't stuck on and that the wheel spins freely with the scooter off."],
+          de: ["Einschalten und prüfen, ob Display oder eine Leuchte angeht.", "Falls nicht: 30 Minuten mit dem Original-Ladegerät laden und erneut versuchen.", "Wenn es angeht aber nicht fährt: Roller anheben und vorsichtig Gas geben – Motor geräusch und Rad Drehung beobachten.", "Prüfen, ob die Bremse klemmt und sich das Rad bei ausgeschaltetem Roller frei dreht."],
+          fr: ["Appuyez sur le bouton d'allumage et regardez si l'écran ou un voyant s'allume.", "Sinon, branchez le chargeur d'origine 30 minutes et réessayez.", "Si l'écran s'allume mais que ça n'avance pas, soulevez la trottinette et actionnez doucement l'accélérateur : écoutez le moteur et regardez la roue.", "Vérifiez que le frein n'est pas serré et que la roue tourne librement, trottinette éteinte."],
+          it: ["Premi il pulsante di accensione e guarda se si accende il display o una luce.", "Se non si accende, collega il caricabatterie originale per 30 minuti e riprova.", "Se si accende ma non si muove, solleva il monopattino e premi delicatamente l'acceleratore: ascolta il motore e guarda la ruota.", "Controlla che il freno non sia bloccato e che la ruota giri libera a monopattino spento."]
+        },
+        yes: {
+          es: "La pantalla enciende y la rueda trasera gira al acelerar.",
+          en: "The display lights up and the rear wheel turns when you accelerate.",
+          de: "Display geht an und das Hinterrad dreht sich beim Gasgeben.",
+          fr: "L'écran s'allume et la roue arrière tourne à l'accélération.",
+          it: "Il display si accende e la ruota posteriore gira accelerando."
+        },
+        no: {
+          es: "No enciende ni después de cargar, o enciende pero la rueda no gira / el freno roza.",
+          en: "It won't light even after charging, or it lights up but the wheel doesn't turn / the brake rubs.",
+          de: "Bleibt auch nach dem Laden dunkel, oder geht an aber das Rad dreht nicht / die Bremse schleift.",
+          fr: "Ne s'allume pas même après charge, ou s'allume mais la roue ne tourne pas / le frein frotte.",
+          it: "Non si accende nemmeno dopo la carica, o si accende ma la ruota non gira / il freno sfrega."
+        }
+      },
+      ebike_battery_sol: { level: 2 },
+      bike_drivetrain_sol: { level: 2 },
+      scooter_battery_sol: { level: 2 },
+      scooter_motor_sol: { level: 3 },
+      moto_killswitch: { level: 1 },
+      moto_no_spark_sol: { level: 2 },
+      moto_carburetor: { level: 3 },
+      moto_injection: { level: 3 },
+      car_battery_alt_sol: { level: 3 },
+      car_starter_sol: { level: 3 },
+      car_fuel_pump_sol: { level: 3 },
+      car_sensors_sol: { level: 2 },
+      overheat_thermostat: { level: 3 },
+      overheat_fan_pump: { level: 3 },
+      brakes_air_fluid: { level: 3 },
+      brakes_pads_discs: { level: 3 }
+    };
+
+    // Photo of the part discussed in each node. Shared nodes keep one photo per vehicle.
+    const NODE_IMAGES = {
+      moto_no_start: { file: 'battery-moto.jpg', veh: 'moto' },
+      car_no_start: { file: 'battery-car.jpg', veh: 'car' },
+      shared_overheat: {
+        file: 'radiator-fan.jpg', veh: 'car',
+        files: { moto: { file: 'radiator-moto.jpg', veh: 'moto' }, bike: null, scooter: null }
+      },
+      shared_brakes: {
+        file: 'brake-disc.jpg', veh: 'car',
+        files: {
+          moto: { file: 'brake-disc-moto.jpg', veh: 'moto' },
+          bike: { file: 'bike-brake.jpg', veh: 'bike' },
+          scooter: { file: 'e-scooter.jpg', veh: 'scooter' }
+        }
+      },
+      moto_spark_check: { file: 'spark-plug-moto.jpg', veh: 'moto' },
+      moto_fuel_system: { file: 'fuel-tap-moto.jpg', veh: 'moto' },
+      moto_no_spark_sol: { file: 'spark-plug.jpg', veh: 'all' },
+      moto_carburetor: { file: 'carburetor-moto.jpg', veh: 'moto' },
+      car_battery_check: { file: 'battery-car.jpg', veh: 'car' },
+      car_fuel_air: { file: 'throttle-body-car.jpg', veh: 'car' },
+      car_battery_alt_sol: { file: 'alternator-regulator.jpg', veh: 'car' },
+      car_fuel_pump_sol: { file: 'fuel-pump.jpg', veh: 'car' },
+      car_sensors_sol: { file: 'crankshaft-sensor.jpg', veh: 'car' },
+      bike_issue: { file: 'bike-chain.jpg', veh: 'bike' },
+      ebike_battery_sol: { file: 'bike-battery.jpg', veh: 'bike' },
+      bike_drivetrain_sol: { file: 'bike-chain.jpg', veh: 'bike' },
+      scooter_issue: { file: 'e-scooter.jpg', veh: 'scooter' },
+      scooter_battery_sol: { file: 'e-scooter.jpg', veh: 'scooter' },
+      scooter_motor_sol: { file: 'scooter-motor.jpg', veh: 'scooter' },
+      overheat_fan_pump: {
+        file: 'radiator-fan.jpg', veh: 'car',
+        files: { moto: { file: 'radiator-moto.jpg', veh: 'moto' }, bike: null, scooter: null }
+      },
+      brakes_air_fluid: {
+        file: 'brake-master-car.jpg', veh: 'car',
+        files: {
+          moto: { file: 'brake-reservoir-moto.jpg', veh: 'moto' },
+          bike: null, scooter: null
+        }
+      },
+      brakes_pads_discs: {
+        file: 'brake-disc.jpg', veh: 'car',
+        files: {
+          moto: { file: 'brake-disc-moto.jpg', veh: 'moto' },
+          bike: { file: 'bike-brake.jpg', veh: 'bike' },
+          scooter: { file: 'e-scooter.jpg', veh: 'scooter' }
+        }
+      }
+    };
+
+    // Spare-part directories: {q} is replaced by the part name + vehicle + condition
+    const PARTS_SITES = {
+      car: {
+        new: [
+          { name: 'Google Shopping', url: 'https://www.google.com/search?tbm=shop&q={q}' },
+          { name: 'Amazon', url: 'https://www.amazon.com/s?k={q}' },
+          { name: 'Oscaro', url: 'https://www.oscaro.es/' }
+        ],
+        used: [
+          { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw={q}' },
+          { name: 'Desguaces.com', url: 'https://www.desguaces.com/' },
+          { name: 'Google', url: 'https://www.google.com/search?q={q}' }
+        ]
+      },
+      moto: {
+        new: [
+          { name: 'Google Shopping', url: 'https://www.google.com/search?tbm=shop&q={q}' },
+          { name: 'Amazon', url: 'https://www.amazon.com/s?k={q}' },
+          { name: 'Partzilla', url: 'https://www.partzilla.com/' }
+        ],
+        used: [
+          { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw={q}' },
+          { name: 'Google', url: 'https://www.google.com/search?q={q}' }
+        ]
+      },
+      bike: {
+        new: [
+          { name: 'Google Shopping', url: 'https://www.google.com/search?tbm=shop&q={q}' },
+          { name: 'Amazon', url: 'https://www.amazon.com/s?k={q}' },
+          { name: 'Bike24', url: 'https://www.bike24.com/' }
+        ],
+        used: [
+          { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw={q}' },
+          { name: 'Pinkbike', url: 'https://www.pinkbike.com/marketplace/' }
+        ]
+      },
+      scooter: {
+        new: [
+          { name: 'Google Shopping', url: 'https://www.google.com/search?tbm=shop&q={q}' },
+          { name: 'Amazon', url: 'https://www.amazon.com/s?k={q}' },
+          { name: 'AliExpress', url: 'https://www.aliexpress.com/' }
+        ],
+        used: [
+          { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw={q}' },
+          { name: 'Google', url: 'https://www.google.com/search?q={q}' }
+        ]
+      }
+    };
+
+    // Search term for the part involved in each node (vehicle + condition added at render time)
+    const PART_QUERIES = {
+      moto_no_start: 'batería moto',
+      car_no_start: 'batería coche',
+      shared_overheat: 'termostato y electroventilador',
+      shared_brakes: 'pastillas de freno',
+      bike_issue: 'cadena y frenos de bicicleta',
+      scooter_issue: 'batería y motor de patinete eléctrico',
+      ebike_battery_sol: 'batería de bicicleta eléctrica',
+      bike_drivetrain_sol: 'cadena de bicicleta',
+      scooter_battery_sol: 'batería de patinete eléctrico',
+      scooter_motor_sol: 'motor de patinete eléctrico',
+      moto_killswitch: 'interruptor cortacorriente y sensor de caballera',
+      moto_spark_check: 'bujía',
+      moto_fuel_system: 'carburador y bomba de combustible',
+      moto_no_spark_sol: 'bujía y bobina de encendido',
+      moto_carburetor: 'carburador moto',
+      moto_injection: 'cuerpo de mariposa y bomba de inyección',
+      car_battery_check: 'batería coche',
+      car_fuel_air: 'bomba de combustible y sensor MAF',
+      car_battery_alt_sol: 'alternador y batería',
+      car_starter_sol: 'motor de arranque y solenoide',
+      car_fuel_pump_sol: 'bomba de combustible',
+      car_sensors_sol: 'sensor de cigüeñal y caudalímetro',
+      overheat_thermostat: 'termostato',
+      overheat_fan_pump: 'electroventilador y bomba de agua',
+      brakes_air_fluid: 'líquido de frenos',
+      brakes_pads_discs: 'pastillas y discos de freno'
+    };
+
+    // =========================================================================
+    // 3. TROUBLESHOOTING DECISION TREE NODES (27 NODES · CAR, MOTO, BIKE & SCOOTER · 5 LANGS)
+    // =========================================================================
+    const TREE_NODES = [
+      // ROOT
+      {
+        id: "root",
+        type: "root",
+        vehicle: "all",
+        icon: "fa-wrench",
+        tags: ["motor", "coche", "moto", "bici", "patinete", "arranque"],
+        label: {
+          es: "Diagnóstico General\nVehículo",
+          en: "General Vehicle\nDiagnostics",
+          de: "Allgemeine\nFahrzeugdiagnose",
+          fr: "Diagnostic Général\nVéhicule",
+          it: "Diagnosi Generale\nVeicolo"
+        },
+        explanation: {
+          es: "Punto de partida del árbol. Elige si el problema es de coche, moto, bicicleta (también eléctrica), patinete eléctrico o de un sistema compartido como frenos o refrigeración.",
+          en: "Starting point of the tree. Choose whether the issue is with a car, motorcycle, bicycle (including e-bikes), electric scooter, or a shared system such as brakes or cooling.",
+          de: "Startpunkt des Baums. Wählen Sie Auto, Motorrad, Fahrrad (auch E-Bike), E-Roller oder ein gemeinsames System wie Bremsen oder Kühlung.",
+          fr: "Point de départ de l'arbre. Choisissez : voiture, moto, vélo (y compris électrique), trottinette électrique ou système commun comme les freins.",
+          it: "Punto di partenza dell'albero. Scegli se il problema riguarda auto, moto, bici (anche elettrica), monopattino elettrico o un sistema comune come freni o raffreddamento."
+        },
+        action: {
+          es: "Identifica antes el síntoma: ¿el motor no gira, gira pero no enciende, se calienta, frenan mal, la bici no avanza o el patinete no se mueve?",
+          en: "Identify the symptom first: does the engine not crank, crank without firing, overheat, brake badly, or does the bike/scooter not move?",
+          de: "Zuerst das Symptom bestimmen: Motor dreht nicht, zündet nicht, überhitzt, bremst schlecht – oder bewegen sich Fahrrad/Roller nicht?",
+          fr: "Identifiez d'abord le symptôme : moteur qui ne tourne pas, qui ne démarre pas, surchauffe, mauvais freinage, ou vélo/trottinette immobilisé ?",
+          it: "Identifica prima il sintomo: motore che non gira, che non parte, surriscalda, frena male, oppure bici/monopattino che non si muove?"
+        }
+      },
+
+      // LEVEL 1: BRANCHES (MOTO / CAR / SHARED)
+      {
+        id: "moto_no_start",
+        type: "check",
+        vehicle: "moto",
+        icon: "fa-motorcycle",
+        tags: ["moto", "motor", "arranque", "encendido"],
+        label: {
+          es: "Moto: No Arranca",
+          en: "Moto: Won't Start",
+          de: "Motorrad: Startet nicht",
+          fr: "Moto : Ne démarre pas",
+          it: "Moto: Non parte"
+        },
+        explanation: {
+          es: "La motocicleta no logra ponerse en marcha. En motos, el 60% de los fallos provienen de sensores de seguridad, chispa o alimentación por carburador/inyección.",
+          en: "The motorcycle fails to start. On bikes, 60% of no-start issues come from safety cut-off switches, spark, or carburetor/fuel delivery.",
+          de: "Das Motorrad springt nicht an. Zu 60 % liegen Sicherheitsschalter, Zündfunke oder Vergaser/Kraftstoffzufuhr zugrunde.",
+          fr: "La moto ne démarre pas. 60 % des pannes proviennent des coupe-circuits de sécurité, de l'allumage ou du carburateur.",
+          it: "La moto non si avvia. Nel 60% dei casi dipende dagli interruttori di sicurezza, dalla scintilla o dal carburatore."
+        },
+        action: {
+          es: "Pon el contacto y escucha si la bomba de gasolina zumba (si es inyección) y observa si el tablero enciende con fuerza.",
+          en: "Turn the ignition on, listen for the fuel pump prime (if fuel-injected), and check if the dashboard lights up brightly.",
+          de: "Zündung einschalten, auf das Surren der Benzinpumpe achten und prüfen, ob das Cockpit hell leuchtet.",
+          fr: "Mettez le contact, écoutez la pompe à essence (si injection) et vérifiez la luminosité du tableau de bord.",
+          it: "Gira la chiave, ascolta la pompa benzina (se a iniezione) e controlla la luminosità del quadro."
+        }
+      },
+      {
+        id: "car_no_start",
+        type: "check",
+        vehicle: "car",
+        icon: "fa-car",
+        tags: ["coche", "motor", "arranque", "bateria"],
+        label: {
+          es: "Coche: Fallo Arranque\no Pérdida Potencia",
+          en: "Car: No Start or\nPower Loss",
+          de: "Auto: Startfehler\noder Leistungsverlust",
+          fr: "Voiture : Panne Démarrage\nou Perte Puissance",
+          it: "Auto: Mancato Avvio\no Calo Potenza"
+        },
+        explanation: {
+          es: "El automóvil no arranca al girar la llave/botón o sufre tirones y pérdida severa de potencia en marcha.",
+          en: "The car fails to start when turning the key/button or suffers hesitation and severe power loss while driving.",
+          de: "Das Auto startet nicht beim Drehen des Schlüssels oder verliert während der Fahrt stark an Leistung.",
+          fr: "La voiture ne démarre pas ou subit des à-coups et une perte de puissance importante en roulant.",
+          it: "L'auto non si avvia girando la chiave o subisce strattoni e calo di potenza durante la marcia."
+        },
+        action: {
+          es: "Observa el comportamiento del motor de arranque: ¿Hace clic rápido, gira lento o gira con fuerza pero sin arrancar?",
+          en: "Observe starter motor behavior: Does it click rapidly, crank slowly, or crank strongly without firing?",
+          de: "Anlasserverhalten prüfen: Klickt er schnell, dreht er langsam oder dreht er kräftig ohne Zündung?",
+          fr: "Observez le démarreur : cliquetis rapide, rotation lente ou rotation normale sans démarrage ?",
+          it: "Osserva il motorino d'avviamento: fa clic rapido, gira lento o gira forte senza avviarsi?"
+        }
+      },
+      {
+        id: "shared_overheat",
+        type: "check",
+        vehicle: "all",
+        vehicles: ["car", "moto"],
+        icon: "fa-temperature-high",
+        tags: ["refrigeracion", "motor", "coche", "moto"],
+        label: {
+          es: "Sobrecalentamiento\ndel Motor",
+          en: "Engine\nOverheating",
+          de: "Motor-\nüberhitzung",
+          fr: "Surchauffe\ndu Moteur",
+          it: "Surriscaldamento\nMotore"
+        },
+        explanation: {
+          es: "La aguja de temperatura sube a la zona roja o se enciende el testigo térmico. Continuar circulando puede quemar la junta de culata.",
+          en: "Temperature gauge enters the red zone or warning light turns on. Continuing to drive risks blowing the head gasket.",
+          de: "Die Temperaturanzeige steigt in den roten Bereich. Weiterfahren riskiert einen Zylinderkopfschaden.",
+          fr: "L'aiguille de température entre dans la zone rouge. Continuer à rouler risque de détruire le joint de culasse.",
+          it: "La lancetta della temperatura entra nella zona rossa. Continuare a guidare rischia di bruciare la guarnizione di testata."
+        },
+        action: {
+          es: "Detén el vehículo de inmediato. NUNCA abras el tapón del radiador en caliente. Verifica si el electroventilador gira.",
+          en: "Stop immediately. NEVER open the radiator cap while hot. Check if the cooling fan is spinning.",
+          de: "Sofort anhalten. NIEMALS den Kühlerdeckel heiß öffnen. Prüfen, ob der Kühlerlüfter läuft.",
+          fr: "Arrêtez-vous immédiatement. N'ouvrez JAMAIS le bouchon du radiateur à chaud. Vérifiez le ventilateur.",
+          it: "Fermati subito. Non aprire MAI il tappo del radiatore a caldo. Controlla se la ventola gira."
+        }
+      },
+      {
+        id: "shared_brakes",
+        type: "check",
+        vehicle: "all",
+        icon: "fa-compact-disc",
+        tags: ["frenos", "coche", "moto"],
+        label: {
+          es: "Frenos Esponjosos\no Chirrido",
+          en: "Spongy Brakes\nor Squealing",
+          de: "Schwammige Bremse\noder Quietschen",
+          fr: "Freins Spongieux\nou Grincement",
+          it: "Freni Spugnosi\no Fischio"
+        },
+        explanation: {
+          es: "El pedal o maneta de freno se hunde demasiado o emite un ruido metálico agudo al frenar.",
+          en: "The brake pedal or lever travels too far down or produces a sharp metallic grinding/squealing noise.",
+          de: "Bremspedal oder Bremshebel lässt sich zu tief durchdrücken oder erzeugt ein metallisches Quietschen.",
+          fr: "La pédale ou le levier de frein s'enfonce trop loin ou émet un bruit métallique aigu.",
+          it: "Il pedale o la leva del freno affonda troppo o emette un rumore metallico acuto."
+        },
+        action: {
+          es: "Inspecciona el nivel del depósito de líquido de frenos (DOT4) y el grosor del material de las pastillas.",
+          en: "Inspect the brake fluid reservoir level (DOT4) and the remaining pad friction thickness.",
+          de: "Bremsflüssigkeitsstand (DOT4) und Belagstärke der Bremsklötze prüfen.",
+          fr: "Vérifiez le niveau de liquide de frein (DOT4) et l'épaisseur des plaquettes.",
+          it: "Controlla il livello del liquido freni (DOT4) e lo spessore delle pastiglie."
+        }
+      },
+
+      // LEVEL 1: BICYCLE (INCLUDING E-BIKE) AND ELECTRIC SCOOTER
+      {
+        id: "bike_issue",
+        type: "check",
+        vehicle: "bike",
+        icon: "fa-bicycle",
+        tags: ["bici", "bateria", "frenos"],
+        label: {
+          es: "Bici: No Avanza\no No Enciende",
+          en: "Bike: Won't Move\nor Power Off",
+          de: "Fahrrad: Bewegt sich nicht /\nDisplay aus",
+          fr: "Vélo : n'avance pas\nou écran éteint",
+          it: "Bici: non si muove\no display spento"
+        },
+        explanation: {
+          es: "Vale tanto para una bici normal como para una eléctrica (lleva batería y pantalla). Aquí se distingue si falla la parte eléctrica o la cadena/frenos.",
+          en: "Covers both a normal bicycle and an e-bike (battery and display). Here we tell apart an electrical fault from the chain/brakes.",
+          de: "Gilt für normale Fahrräder und E-Bikes (Akku und Display). Hier wird unterschieden: Elektronik oder Kette/Bremsen.",
+          fr: "Concerne un vélo classique comme un vélo électrique (batterie et écran). On distingue la panne électrique de la chaîne/freins.",
+          it: "Vale per una bici normale e per una elettrica (batteria e display). Qui si distingue il guasto elettrico da catena/freni."
+        },
+        action: {
+          es: "Sigue la guía de la ficha: mira si es eléctrica, enciende la pantalla y prueba la rueda levantada.",
+          en: "Follow the guide in the card: check if it's electric, switch on the display, and test the lifted wheel.",
+          de: "Folgen Sie der Anleitung in der Karte: E-Bike erkennen, Display einschalten und Rad angehoben testen.",
+          fr: "Suivez le guide de la fiche : identifier un vélo électrique, allumer l'écran et tester la roue soulevée.",
+          it: "Segui la guida nella scheda: riconosci se è elettrica, accendi il display e prova la ruota sollevata."
+        }
+      },
+      {
+        id: "scooter_issue",
+        type: "check",
+        vehicle: "scooter",
+        icon: "fa-bolt",
+        tags: ["patinete", "bateria", "encendido"],
+        label: {
+          es: "Patinete Eléctrico:\nNo Se Mueve",
+          en: "Electric Scooter:\nWon't Move",
+          de: "E-Roller:\nBewegt sich nicht",
+          fr: "Trottinette Électrique :\nNe Bouge Pas",
+          it: "Monopattino Elettrico:\nNon Si Muove"
+        },
+        explanation: {
+          es: "El patinete no enciende o enciende pero no avanza. Casi siempre es batería/cargador, motor o un freno que queda apretado.",
+          en: "The scooter won't power on, or powers on but won't move. Usually the battery/charger, motor, or a brake stuck on.",
+          de: "Der Roller geht nicht an oder fährt nicht trotz Display. Meist Akku/Ladegerät, Motor oder eine klemmende Bremse.",
+          fr: "La trottinette ne s'allume pas ou s'allume sans avancer. Souvent batterie/chargeur, moteur ou frein serré.",
+          it: "Il monopattino non si accende o si accende ma non si muove. Di solito batteria/caricabatterie, motore o freno bloccato."
+        },
+        action: {
+          es: "Sigue la guía de la ficha: enchufa el cargador original, mira la pantalla y escucha el motor con el patinete levantado.",
+          en: "Follow the guide in the card: plug in the original charger, check the display, and listen to the motor with the scooter lifted.",
+          de: "Folgen Sie der Anleitung: Original-Ladegerät anschließen, Display prüfen und Motor bei angehobenem Roller anhören.",
+          fr: "Suivez le guide : branchez le chargeur d'origine, regardez l'écran et écoutez le moteur trottinette soulevée.",
+          it: "Segui la guida: collega il caricabatterie originale, guarda il display e ascolta il motore a monopattino sollevato."
+        }
+      },
+
+      // LEVEL 2 & 3: BICYCLE AND SCOOTER SOLUTIONS
+      {
+        id: "ebike_battery_sol",
+        type: "solution",
+        vehicle: "bike",
+        icon: "fa-battery-empty",
+        tags: ["bici", "bateria", "encendido"],
+        label: {
+          es: "Bici Eléctrica: Batería\nDescargada o Suelta",
+          en: "E-Bike: Flat Battery\nor Loose Connection",
+          de: "E-Bike: Akku leer oder\nKontakt locker",
+          fr: "Vélo Électrique : Batterie\nVide ou Débranchée",
+          it: "Bici Elettrica: Batteria\nScarica o Staccata"
+        },
+        explanation: {
+          es: "Si la pantalla no enciende ni después de cargar, la batería puede estar descargada, mal encajada o el cargador no hace contacto.",
+          en: "If the display stays dark even after charging, the battery may be flat, loosely seated, or the charger isn't making contact.",
+          de: "Bleibt das Display auch nach dem Laden dunkel, ist der Akku leer, nicht richtig eingesetzt oder das Ladegerät kontaktiert nicht.",
+          fr: "Si l'écran reste éteint même après charge, la batterie est vide, mal enclenchée ou le chargeur ne contacte pas.",
+          it: "Se il display resta spento anche dopo la carica, la batteria è scarica, non inserita bene o il caricatore non fa contatto."
+        },
+        action: {
+          es: "Saca y vuelve a encajar la batería hasta oír un clic, prueba el cargador en otro enchufe y déjala cargar 1 hora. Si sigue sin encender, llévala a un taller.",
+          en: "Remove and reseat the battery until it clicks, try the charger in another socket, and leave it charging for 1 hour. If still dark, take it to a shop.",
+          de: "Akku herausnehmen und bis zum Klicken wieder einsetzen, Ladegerät an anderer Steckdose probieren und 1 Stunde laden. Bleibt er dunkel, zum Fachgeschäft.",
+          fr: "Retirez et réenclenchez la batterie jusqu'au clic, essayez le chargeur sur une autre prise et laissez charger 1 heure. Sinon, allez en atelier.",
+          it: "Estrai e reinserisci la batteria fino al clic, prova il caricatore su un'altra presa e lascia caricare 1 ora. Se non si accende, vai in officina."
+        }
+      },
+      {
+        id: "bike_drivetrain_sol",
+        type: "solution",
+        vehicle: "bike",
+        icon: "fa-gears",
+        tags: ["bici", "frenos"],
+        label: {
+          es: "Bici: Cadena Floja\no Freno Que Roza",
+          en: "Bike: Loose Chain\nor Rubbing Brake",
+          de: "Fahrrad: Kette locker /\nBremse schleift",
+          fr: "Vélo : Chaîne lâche\nou Frein qui Frotte",
+          it: "Bici: Catena Allentata\no Freno che Sfrega"
+        },
+        explanation: {
+          es: "Si al pedalear no gira la rueda trasera, la cadena puede estar descadenada/floja. Si la rueda gira con dificultad, un freno está rozando.",
+          en: "If pedalling doesn't turn the rear wheel, the chain may be off or slack. If the wheel is hard to spin, a brake is rubbing.",
+          de: "Dreht sich beim Treten das Hinterrad nicht, ist die Kette vielleicht locker oder herunter. Dreht das Rad schwer, schleift die Bremse.",
+          fr: "Si le pédalage n'entraîne pas la roue arrière, la chaîne est peut-être lâche ou déchaînée. Si la roue tourne difficilement, un frein frotte.",
+          it: "Se pedalando la ruota posteriore non gira, la catena è allentata o smontata. Se la ruota gira con fatica, un freno sfrega."
+        },
+        action: {
+          es: "Coloca la cadena en los dientes de la corona y tensa con el tornillo del desviador. Abre la pinza del freno si roza. Si no avanza, pide revisión en un taller.",
+          en: "Put the chain back on the chainring teeth and tighten with the derailleur screw. Release the brake caliper if it rubs. If it still won't move, have a shop check it.",
+          de: "Kette wieder auf das Kettenblatt legen und mit der Schraube des Umwerfers spannen. Schleifende Bremse lösen. Wenn es weiter nicht läuft, Werkstatt aufsuchen.",
+          fr: "Remettez la chaîne sur les dents du plateau et tendez avec la vis du dérailleur. Desserrez l'étrier si le frein frotte. Sinon, passez en atelier.",
+          it: "Rimetti la catena sui denti della corona e tendi con la vite del deragliatore. Allenta la pinza se il freno sfrega. Se non si muove, vai in officina."
+        }
+      },
+      {
+        id: "scooter_battery_sol",
+        type: "solution",
+        vehicle: "scooter",
+        icon: "fa-battery-empty",
+        tags: ["patinete", "bateria", "encendido"],
+        label: {
+          es: "Patinete: Batería\nDescargada o Cargador",
+          en: "Scooter: Flat Battery\nor Charger",
+          de: "E-Roller: Akku leer oder\nLadegerät",
+          fr: "Trottinette : Batterie\nVide ou Chargeur",
+          it: "Monopattino: Batteria\nScarica o Caricatore"
+        },
+        explanation: {
+          es: "No enciende ni después de cargar con el cargador original: la batería está muy descargada, el enchufe/cargador falla o la batería ha llegado al final de su vida.",
+          en: "It won't light even after charging with the original charger: the battery is deeply discharged, the plug/charger has failed, or the battery is worn out.",
+          de: "Geht auch mit Original-Ladegerät nicht an: Akku tiefentladen, Stecker/Ladegerät defekt oder Akku am Ende der Lebensdauer.",
+          fr: "Ne s'allume pas même avec le chargeur d'origine : batterie trop déchargée, prise/chargeur défectueux ou batterie usée.",
+          it: "Non si accende nemmeno col caricatore originale: batteria molto scarica, presa/caricatore guasto o batteria a fine vita."
+        },
+        action: {
+          es: "Prueba otro enchufe y deja cargar al menos 30 minutos. Revisa que el conector encaje sin holgura. Si sigue apagado, un taller puede probar la batería.",
+          en: "Try another socket and charge for at least 30 minutes. Check the connector fits snugly. If still off, a shop can test the battery.",
+          de: "Andere Steckdose probieren und mindestens 30 Minuten laden. Stecker auf festen Sitz prüfen. Bleibt es aus, kann eine Werkstatt den Akku testen.",
+          fr: "Essayez une autre prise et chargez au moins 30 minutes. Vérifiez que le connecteur tient bien. Sinon, un atelier peut tester la batterie.",
+          it: "Prova un'altra presa e carica almeno 30 minuti. Controlla che il connettore sia ben inserito. Se resta spento, un'officina può testare la batteria."
+        }
+      },
+      {
+        id: "scooter_motor_sol",
+        type: "solution",
+        vehicle: "scooter",
+        icon: "fa-bolt-lightning",
+        tags: ["patinete", "encendido", "frenos"],
+        label: {
+          es: "Patinete: Motor o\nFreno Agarrado",
+          en: "Scooter: Motor or\nBrake Stuck On",
+          de: "E-Roller: Motor oder\nBremse klemmt",
+          fr: "Trottinette : Moteur ou\nFrein Bloqué",
+          it: "Monopattino: Motore o\nFreno Bloccato"
+        },
+        explanation: {
+          es: "La pantalla enciende pero la rueda no gira: puede fallar el motor del cubo, el controlador o el freno queda apretado y no deja girar la rueda.",
+          en: "The display lights up but the wheel doesn't turn: the hub motor or controller may have failed, or the brake is stuck on.",
+          de: "Display geht an, aber das Rad dreht nicht: Nabenmotor oder Controller defekt, oder die Bremse klemmt.",
+          fr: "L'écran s'allume mais la roue ne tourne pas : moteur de moyeu ou contrôleur HS, ou frein resté serré.",
+          it: "Il display si accende ma la ruota non gira: motore mozzo o controllore guasti, oppure freno rimasto bloccato."
+        },
+        action: {
+          es: "Con el patinete apagado, comprueba que la rueda gira libre y suelta el freno. Si sigue sin girar al acelerar, no lo abras: llévalo a un taller eléctrico.",
+          en: "With the scooter off, check the wheel spins freely and release the brake. If it still won't turn when accelerating, don't open it: take it to an electric scooter shop.",
+          de: "Bei ausgeschaltetem Roller prüfen, ob das Rad frei dreht, und die Bremse lösen. Dreht es beim Gasgeben weiter nicht, nicht öffnen – Fachwerkstatt aufsuchen.",
+          fr: "Trottinette éteinte, vérifiez que la roue tourne librement et desserrez le frein. Si elle ne tourne toujours pas, ne l'ouvrez pas : allez en atelier.",
+          it: "A monopattino spento, controlla che la ruota giri libera e allenta il freno. Se non gira nemmeno accelerando, non aprirlo: vai in un'officina specializzata."
+        }
+      },
+
+      // LEVEL 2: MOTO SUB-BRANCHES
+      {
+        id: "moto_killswitch",
+        type: "solution",
+        vehicle: "moto",
+        icon: "fa-toggle-off",
+        tags: ["moto", "encendido", "arranque"],
+        label: {
+          es: "Sensor Pata Cabra /\nBotón Cortacorriente",
+          en: "Kickstand Sensor /\nKill Switch",
+          de: "Seitenständerschalter /\nKillschalter",
+          fr: "Capteur Béquille /\nCoupe-Circuit",
+          it: "Sensore Cavalletto /\nInterruttore Kill"
+        },
+        explanation: {
+          es: "Un clásico en motos: el interruptor rojo de parada de emergencia está activado o el sensor de la pata de cabra está sucio/bloqueado con una marcha engranada.",
+          en: "Classic motorcycle issue: the red engine kill switch is flipped, or the kickstand safety switch is stuck while in gear.",
+          de: "Motorrad-Klassiker: Der rote Killschalter ist umgelegt oder der Seitenständerschalter klemmt bei eingelegtem Gang.",
+          fr: "Classique moto : le coupe-circuit rouge est enclenché ou le capteur de béquille est bloqué avec une vitesse.",
+          it: "Classico della moto: l'interruttore rosso di arresto è attivo o il sensore cavalletto è bloccato con marcia inserita."
+        },
+        action: {
+          es: "Pon punto muerto (luz verde N), verifica el botón rojo en el puño derecho y limpia con limpiacontactos el sensor de la pata.",
+          en: "Shift into Neutral (green N light), verify the red handlebar switch, and clean the kickstand switch with contact cleaner.",
+          de: "Leerlauf einlegen (grüne N-Leuchte), roten Lenkerschalter prüfen und Seitenständerschalter reinigen.",
+          fr: "Passez au point mort (voyant vert N), vérifiez le bouton rouge et nettoyez le capteur de béquille.",
+          it: "Metti in folle (spia verde N), controlla il pulsante rosso e pulisci il sensore cavalletto."
+        }
+      },
+      {
+        id: "moto_spark_check",
+        type: "check",
+        vehicle: "moto",
+        icon: "fa-bolt",
+        tags: ["moto", "encendido", "motor"],
+        label: {
+          es: "¿Hay Chispa en\nla Bujía?",
+          en: "Is There Spark\nat Spark Plug?",
+          de: "Zündfunke an der\nZündkerze vorhanden?",
+          fr: "Étincelle à la\nBougie ?",
+          it: "C'è Scintilla\nsulla Candela?"
+        },
+        explanation: {
+          es: "Si el motor gira pero no detona, necesitamos confirmar si el sistema de encendido (bobina, CDI, bujía) genera arco eléctrico.",
+          en: "If the engine cranks without firing, we must confirm whether the ignition system (coil, CDI, plug) generates a spark.",
+          de: "Dreht der Motor ohne Zündung, muss geprüft werden, ob Zündspule, CDI und Zündkerze einen Funken erzeugen.",
+          fr: "Si le moteur tourne sans démarrer, il faut vérifier si la bobine, le CDI et la bougie produisent une étincelle.",
+          it: "Se il motore gira senza accendersi, bisogna verificare se bobina, centralina e candela generano scintilla."
+        },
+        action: {
+          es: "Extrae la bujía, conéctala a su pipa, apoya la rosca metálica contra el bloque motor y da al arranque observando si salta chispa azul.",
+          en: "Remove the spark plug, reconnect the boot, ground the metal threads against the engine block, and crank to look for a blue spark.",
+          de: "Zündkerze ausbauen, in den Stecker stecken, Gewinde an den Motorblock halten und starten (blauer Funke?).",
+          fr: "Démontez la bougie, rebranchez l'antiparasite, mettez le culot à la masse sur le moteur et actionnez le démarreur.",
+          it: "Smonta la candela, collegala alla pipetta, appoggia la filettatura sul blocco motore e avvia cercando una scintilla blu."
+        }
+      },
+      {
+        id: "moto_fuel_system",
+        type: "check",
+        vehicle: "moto",
+        icon: "fa-gas-pump",
+        tags: ["moto", "carburador", "combustible", "inyeccion"],
+        label: {
+          es: "¿Carburador o\nInyección Moto?",
+          en: "Carburetor or\nFuel Injection?",
+          de: "Vergaser oder\nEinspritzung?",
+          fr: "Carburateur ou\nInjection Moto ?",
+          it: "Carburatore o\nIniezione Moto?"
+        },
+        explanation: {
+          es: "Si hay buena chispa pero la moto no arranca, el fallo está en la mezcla aire-combustible.",
+          en: "If there is strong spark but the bike won't fire, the fault lies in the air-fuel delivery.",
+          de: "Bei vorhandenem Zündfunken liegt die Ursache in der Kraftstoff-Luft-Versorgung.",
+          fr: "S'il y a une bonne étincelle mais pas de démarrage, le problème vient de l'alimentation en carburant.",
+          it: "Se c'è scintilla ma la moto non parte, il problema riguarda l'alimentazione aria-carburante."
+        },
+        action: {
+          es: "Comprueba primero que haya gasolina en el tanque y que el grifo de paso (ON/RES) esté abierto.",
+          en: "First verify there is fuel in the tank and that the petcock valve (ON/RES) is turned open.",
+          de: "Zuerst prüfen, ob Benzin im Tank ist und der Benzinhahn (ON/RES) geöffnet ist.",
+          fr: "Vérifiez d'abord la présence d'essence et l'ouverture du robinet d'essence (ON/RES).",
+          it: "Verifica prima che ci sia benzina nel serbatoio e che il rubinetto (ON/RES) sia aperto."
+        }
+      },
+
+      // LEVEL 3: MOTO SOLUTIONS
+      {
+        id: "moto_no_spark_sol",
+        type: "solution",
+        vehicle: "moto",
+        icon: "fa-plug-circle-xmark",
+        tags: ["moto", "encendido", "motor"],
+        label: {
+          es: "Bujía Comunicada /\nBobina o Estátor",
+          en: "Fouled Spark Plug /\nCoil or Stator",
+          de: "Defekte Zündkerze /\nZündspule oder Stator",
+          fr: "Bougie Noyée /\nBobine ou Stator",
+          it: "Candela Bruciata /\nBobina o Statore"
+        },
+        explanation: {
+          es: "Ausencia de chispa. Suele deberse a una bujía engrasada/comunicada, capuchón sulfatado, bobina de alta dañada o sensor pick-up del estátor.",
+          en: "No spark detected. Usually caused by a fouled/wet plug, corroded plug cap, failed ignition coil, or stator pick-up sensor.",
+          de: "Kein Zündfunke. Meist verursacht durch verölte Zündkerze, korrodierten Stecker, defekte Zündspule oder Pick-up-Sensor.",
+          fr: "Absence d'étincelle : bougie encrassée, antiparasite oxydé, bobine haute tension HS ou capteur d'allumage.",
+          it: "Assenza di scintilla: candela bagnata/bruciata, pipetta ossidata, bobina AT guasta o sensore pick-up."
+        },
+        action: {
+          es: "Sustituye la bujía por una nueva (ej. NGK equivalente). Si persiste, mide resistencia primaria/secundaria de la bobina con multímetro.",
+          en: "Replace the spark plug with a new one. If it persists, test primary/secondary coil resistance with a multimeter.",
+          de: "Zündkerze erneuern. Falls weiterhin kein Funke, Primär-/Sekundärwiderstand der Zündspule mit Multimeter messen.",
+          fr: "Remplacez la bougie par une neuve. Si le problème persiste, testez la bobine au multimètre.",
+          it: "Sostituisci la candela con una nuova. Se persiste, misura la resistenza della bobina con un multimetro."
+        }
+      },
+      {
+        id: "moto_carburetor",
+        type: "solution",
+        vehicle: "moto",
+        icon: "fa-filter-circle-xmark",
+        tags: ["moto", "carburador", "combustible", "motor"],
+        label: {
+          es: "Carburador: Chiclés\nObstruidos o Boya",
+          en: "Carburetor: Clogged\nJets or Stuck Float",
+          de: "Vergaser: Düsen\nverstopft / Schwimmer",
+          fr: "Carburateur : Gicleurs\nBouchés ou Flotteur",
+          it: "Carburatore: Getti\nOstruito o Galleggiante"
+        },
+        explanation: {
+          es: "La gasolina vieja deja barnices que taponan el chiclé de baja/ralentí o bloquean la aguja de la boya en la cuba del carburador.",
+          en: "Old fuel leaves varnish deposits that clog the pilot/idle jet or jam the float needle inside the carburetor bowl.",
+          de: "Alter Kraftstoff hinterlässt Harzablagerungen, die Leerlaufdüse verstopfen oder das Schwimmernadelventil blockieren.",
+          fr: "L'essence vieillie laisse des dépôts qui bouchent le gicleur de ralenti ou bloquent le pointeau du flotteur.",
+          it: "La benzina vecchia lascia residui che ostruiscono il getto del minimo o bloccano lo spillo del galleggiante."
+        },
+        action: {
+          es: "Desmonta la cuba del carburador, limpia chiclés de baja y alta con spray limpiacarburadores y aire a presión. Revisa membranas.",
+          en: "Remove the float bowl, clean pilot and main jets with carb cleaner spray and compressed air. Inspect rubber diaphragms.",
+          de: "Schwimmerkammer demontieren, Leerlauf- und Hauptdüse mit Vergaserreiniger und Druckluft reinigen. Membranen prüfen.",
+          fr: "Démontez la cuve, nettoyez les gicleurs au nettoyant carburateur et air comprimé. Vérifiez les membranes.",
+          it: "Smonta la vaschetta, pulisci i getti con spray per carburatori e aria compressa. Controlla le membrane."
+        }
+      },
+      {
+        id: "moto_injection",
+        type: "solution",
+        vehicle: "moto",
+        icon: "fa-syringe",
+        tags: ["moto", "inyeccion", "combustible", "encendido"],
+        label: {
+          es: "Inyección Moto:\nBomba / Relé / TPS",
+          en: "Moto EFI: Fuel Pump /\nRelay / TPS Sensor",
+          de: "Moto-Einspritzung:\nBenzinpumpe / Relais",
+          fr: "Injection Moto :\nPompe / Relais / TPS",
+          it: "Iniezione Moto:\nPompa / Relè / TPS"
+        },
+        explanation: {
+          es: "En motos de inyección electrónica (EFI), si no se oye la bomba al dar contacto, falla el relé de bomba, fusible FI o el sensor de inclinación.",
+          en: "On EFI motorcycles, if the pump doesn't prime at key-on, check the fuel pump relay, FI fuse, or tip-over angle sensor.",
+          de: "Bei Einspritzmotorrädern ohne Pumpengeräusch sind Kraftstoffpumpenrelais, FI-Sicherung oder Neigungssensor zu prüfen.",
+          fr: "Sur moto à injection, si la pompe ne s'amorce pas, vérifiez le relais de pompe, le fusible FI ou le capteur d'inclinaison.",
+          it: "Su moto a iniezione, se la pompa non carica all'accensione, controlla relè pompa, fusibile FI o sensore di caduta."
+        },
+        action: {
+          es: "Revisa fusibles de inyección, limpia el cuerpo de mariposa y comprueba presión de combustible (3 bar aprox.).",
+          en: "Check FI fuses, clean the throttle body, and verify fuel rail pressure (approx. 3 bar / 43 psi).",
+          de: "FI-Sicherungen prüfen, Drosselklappengehäuse reinigen und Kraftstoffdruck (ca. 3 bar) messen.",
+          fr: "Vérifiez les fusibles FI, nettoyez le boîtier papillon et contrôlez la pression d'essence (env. 3 bars).",
+          it: "Controlla i fusibili FI, pulisci il corpo farfallato e verifica la pressione benzina (circa 3 bar)."
+        }
+      },
+
+      // LEVEL 2: CAR SUB-BRANCHES
+      {
+        id: "car_battery_check",
+        type: "check",
+        vehicle: "car",
+        icon: "fa-car-battery",
+        tags: ["coche", "bateria", "arranque", "encendido"],
+        label: {
+          es: "¿Batería > 12.4V y\nMotor Gira Bien?",
+          en: "Battery > 12.4V &\nCranks Normally?",
+          de: "Batterie > 12,4V &\nAnlasser dreht gut?",
+          fr: "Batterie > 12,4V &\nDémarreur OK ?",
+          it: "Batteria > 12,4V &\nAvviamento OK?"
+        },
+        explanation: {
+          es: "Un voltaje inferior a 12.2V en reposo o una caída por debajo de 9.6V al arrancar impide que la ECU y el motor de arranque funcionen.",
+          en: "Resting voltage below 12.2V or a drop below 9.6V during cranking prevents the ECU and starter motor from operating.",
+          de: "Ruhespannung unter 12,2V oder Abfall unter 9,6V beim Starten verhindert den Betrieb von Steuergerät und Anlasser.",
+          fr: "Une tension au repos < 12,2V ou chutant sous 9,6V au démarrage empêche le calculateur et le démarreur de fonctionner.",
+          it: "Tensione a riposo < 12,2V o calo sotto 9,6V in avviamento impedisce a centralina e motorino di funzionare."
+        },
+        action: {
+          es: "Mide con multímetro en bornes de batería. Revisa apriete y sulfatación de bornes y cable de masa a chasis.",
+          en: "Measure across battery terminals with a multimeter. Inspect terminal tightness, corrosion, and chassis ground strap.",
+          de: "Batteriespannung mit Multimeter messen. Polklemmen auf festen Sitz, Korrosion und Masseband prüfen.",
+          fr: "Mesurez la tension aux bornes avec un multimètre. Vérifiez le serrage, l'oxydation et la tresse de masse.",
+          it: "Misura la tensione ai poli con un multimetro. Controlla serraggio, ossidazione e cavo di massa."
+        }
+      },
+      {
+        id: "car_fuel_air",
+        type: "check",
+        vehicle: "car",
+        icon: "fa-gauge-high",
+        tags: ["coche", "inyeccion", "combustible", "motor"],
+        label: {
+          es: "Sistema Combustible,\nAire y Sensores",
+          en: "Fuel System,\nAir & Sensors",
+          de: "Kraftstoffsystem,\nLuft & Sensoren",
+          fr: "Carburant, Air\net Capteurs",
+          it: "Carburante, Aria\ne Sensori"
+        },
+        explanation: {
+          es: "El motor gira con fuerza pero no arranca o pierde potencia/tironea. El fallo está en la inyección, bomba de combustible o sensores (CKP/MAF).",
+          en: "Engine cranks strongly but fails to start or loses power. The issue lies in fuel injection, fuel pump, or sensors (CKP/MAF).",
+          de: "Motor dreht kräftig, startet aber nicht oder ruckelt. Ursache liegt bei Einspritzung, Kraftstoffpumpe oder Sensoren (CKP/MAF).",
+          fr: "Le moteur tourne bien mais ne démarre pas ou manque de puissance : injection, pompe à carburant ou capteurs (PMH/MAF).",
+          it: "Il motore gira bene ma non parte o perde potenza: iniezione, pompa carburante o sensori (giri/debimetro)."
+        },
+        action: {
+          es: "Conecta un escáner OBD2 para leer códigos de error (DTC) y datos en vivo de presión de riel y RPM.",
+          en: "Connect an OBD2 scanner to read trouble codes (DTCs) and live fuel rail pressure / cranking RPM data.",
+          de: "OBD2-Scanner anschließen, um Fehlercodes (DTC) sowie Raildruck und Startdrehzahl auszulesen.",
+          fr: "Branchez une valise OBD2 pour lire les codes défauts (DTC) et la pression de rampe.",
+          it: "Collega uno scanner OBD2 per leggere i codici errore (DTC) e la pressione del rail."
+        }
+      },
+
+      // LEVEL 3: CAR SOLUTIONS
+      {
+        id: "car_battery_alt_sol",
+        type: "solution",
+        vehicle: "car",
+        icon: "fa-bolt-lightning",
+        tags: ["coche", "bateria", "encendido"],
+        label: {
+          es: "Batería Descargada o\nAlternador Defectuoso",
+          en: "Dead Battery or\nFaulty Alternator",
+          de: "Batterie leer oder\nLichtmaschine defekt",
+          fr: "Batterie Déchargée ou\nAlternateur HS",
+          it: "Batteria Scarica o\nAlternatore Guasto"
+        },
+        explanation: {
+          es: "Si la batería tiene más de 4-5 años pierde capacidad de arranque en frío (CCA). Si tras arrancar con pinzas se vuelve a apagar, el alternador no carga.",
+          en: "Batteries older than 4-5 years lose cold cranking amps (CCA). If the car dies after jump-starting, the alternator isn't charging.",
+          de: "Batterien über 4-5 Jahre verlieren Kaltstartleistung. Geht der Motor nach Starthilfe wieder aus, lädt die Lichtmaschine nicht.",
+          fr: "Une batterie de plus de 4-5 ans perd sa puissance de démarrage. Si le moteur cale après démarrage aux câbles, l'alternateur est HS.",
+          it: "Una batteria oltre i 4-5 anni perde spunto. Se l'auto si spegne dopo l'avviamento coi cavi, l'alternatore non carica."
+        },
+        action: {
+          es: "Arranca con pinzas/arrancador y mide voltaje con motor encendido: debe marcar entre 13.8V y 14.4V. Si marca <13V, cambia alternador.",
+          en: "Jump-start and measure running voltage: it must read 13.8V–14.4V. If below 13V, replace the alternator or voltage regulator.",
+          de: "Starthilfe geben und Ladespannung messen: Muss 13,8V–14,4V betragen. Unter 13V Lichtmaschine/Regler ersetzen.",
+          fr: "Démarrez aux câbles et mesurez moteur tournant : doit afficher 13,8V–14,4V. Si <13V, remplacez l'alternateur.",
+          it: "Avvia coi cavi e misura a motore acceso: deve segnare 13,8V–14,4V. Se <13V, sostituisci l'alternatore."
+        }
+      },
+      {
+        id: "car_starter_sol",
+        type: "solution",
+        vehicle: "car",
+        icon: "fa-gears",
+        tags: ["coche", "arranque", "motor", "encendido"],
+        label: {
+          es: "Motor de Arranque\no Solenoide Bendix",
+          en: "Starter Motor or\nBendix Solenoid",
+          de: "Anlasser oder\nMagnetschalter",
+          fr: "Démarreur ou\nSolénoïde Bendix",
+          it: "Motorino Avviamento\no Solenoide Bendix"
+        },
+        explanation: {
+          es: "Si la batería está al 100% (12.6V) pero solo se oye un 'clac' seco y el motor no gira, las escobillas o el solenoide del arranque están agarrotados.",
+          en: "If the battery is healthy (12.6V) but you only hear a single 'clunk' without cranking, the starter brushes or solenoid are seized.",
+          de: "Bei voller Batterie (12,6V) und nur einem einzelnen 'Klack' ohne Drehen sind Anlasserkohlen oder Magnetschalter defekt.",
+          fr: "Si la batterie est à 12,6V mais qu'on n'entend qu'un 'clac' sec, les charbons ou le solénoïde du démarreur sont bloqués.",
+          it: "Se la batteria è a 12,6V ma si sente solo un 'clac' secco senza girare, spazzole o solenoide del motorino sono bloccati."
+        },
+        action: {
+          es: "Comprueba señal de 12V en el cable fino de excitación al girar llave. Reemplaza o repara el motor de arranque.",
+          en: "Verify 12V trigger signal on the thin solenoid wire during key turn. Repair or replace the starter assembly.",
+          de: "12V-Steuersignal am dünnen Anlasserkabel beim Starten prüfen. Anlasser instand setzen oder ersetzen.",
+          fr: "Vérifiez l'arrivée de 12V sur le fil d'excitation en tournant la clé. Remplacez le démarreur.",
+          it: "Verifica il segnale 12V sul cavo sottile di eccitazione girando la chiave. Sostituisci il motorino."
+        }
+      },
+      {
+        id: "car_fuel_pump_sol",
+        type: "solution",
+        vehicle: "car",
+        icon: "fa-gas-pump",
+        tags: ["coche", "combustible", "inyeccion", "motor"],
+        label: {
+          es: "Bomba Combustible o\nFiltro Obstruido",
+          en: "Fuel Pump or\nClogged Fuel Filter",
+          de: "Kraftstoffpumpe oder\nFilter verstopft",
+          fr: "Pompe Carburant ou\nFiltre Colmaté",
+          it: "Pompa Carburante o\nFiltro Intasato"
+        },
+        explanation: {
+          es: "Falta presión de gasolina o diésel hacia los inyectores. Provoca que el motor gire en vacío sin arrancar o se ahogue al acelerar fuerte.",
+          en: "Insufficient fuel pressure reaching the injectors. Causes endless cranking without start or bogging under heavy acceleration.",
+          de: "Zu geringer Kraftstoffdruck an den Einspritzdüsen. Führt zu erfolglosem Orgeln oder Ruckeln beim Beschleunigen.",
+          fr: "Pression de carburant insuffisante aux injecteurs : démarrage impossible ou étouffement à l'accélération.",
+          it: "Pressione carburante insufficiente agli iniettori: avviamento a vuoto o vuoti in accelerazione."
+        },
+        action: {
+          es: "Revisa relé y fusible de bomba bajo el capó, sustituye el filtro de combustible y mide presión en rampa.",
+          en: "Check fuel pump relay and fuse under the hood, replace the fuel filter, and test fuel rail pressure.",
+          de: "Kraftstoffpumpenrelais und Sicherung prüfen, Kraftstofffilter wechseln und Raildruck messen.",
+          fr: "Contrôlez relais et fusible de pompe, remplacez le filtre à carburant et mesurez la pression.",
+          it: "Controlla relè e fusibile pompa, sostituisci il filtro carburante e misura la pressione nel rail."
+        }
+      },
+      {
+        id: "car_sensors_sol",
+        type: "solution",
+        vehicle: "car",
+        icon: "fa-microchip",
+        tags: ["coche", "inyeccion", "motor", "encendido"],
+        label: {
+          es: "Sensor Cigüeñal (CKP) /\nCaudalímetro (MAF)",
+          en: "Crank Sensor (CKP) /\nMAF Air Sensor",
+          de: "Kurbelwellensensor /\nLuftmassenmesser",
+          fr: "Capteur PMH (CKP) /\nDébitmètre (MAF)",
+          it: "Sensore Giri (CKP) /\nDebimetro (MAF)"
+        },
+        explanation: {
+          es: "Sin señal del sensor de posición de cigüeñal (CKP), la centralita corta inyección y chispa por seguridad. Un MAF sucio causa mezcla pobre y pérdida de potencia.",
+          en: "Without Crankshaft Position (CKP) signal, the ECU cuts fuel and spark. A dirty MAF sensor causes lean mixture and power loss.",
+          de: "Ohne Kurbelwellensensor-Signal (CKP) sperrt das Steuergerät Einspritzung und Zündung. Ein verschmutzter LMM verursacht Leistungsverlust.",
+          fr: "Sans signal du capteur PMH (CKP), le calculateur coupe injection et allumage. Un débitmètre MAF encrassé réduit la puissance.",
+          it: "Senza segnale sensore giri (CKP), la centralina taglia iniezione e scintilla. Un debimetro sporco causa calo di potenza."
+        },
+        action: {
+          es: "Lee códigos OBD2 (ej. P0335 para CKP, P0101 para MAF). Limpia el MAF con spray específico o sustituye el sensor CKP.",
+          en: "Scan OBD2 codes (e.g., P0335 for CKP, P0101 for MAF). Clean MAF with MAF-safe cleaner or replace the CKP sensor.",
+          de: "OBD2-Codes auslesen (z.B. P0335 für CKP, P0101 für LMM). LMM reinigen oder Kurbelwellensensor ersetzen.",
+          fr: "Lisez les codes OBD2 (ex. P0335 pour PMH, P0101 pour MAF). Nettoyez le MAF ou changez le capteur PMH.",
+          it: "Leggi i codici OBD2 (es. P0335 per CKP, P0101 per MAF). Pulisci il debimetro o sostituisci il sensore CKP."
+        }
+      },
+
+      // LEVEL 2 & 3: OVERHEATING SOLUTIONS
+      {
+        id: "overheat_thermostat",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto"],
+        icon: "fa-temperature-arrow-up",
+        tags: ["refrigeracion", "motor", "coche", "moto"],
+        label: {
+          es: "Termostato Bloqueado\no Falta Refrigerante",
+          en: "Stuck Thermostat or\nLow Coolant Level",
+          de: "Thermostat klemmt /\nKühlmittelmangel",
+          fr: "Thermostat Bloqué ou\nManque Liquide",
+          it: "Termostato Bloccato /\nPoco Liquido"
+        },
+        explanation: {
+          es: "Si el manguito superior del radiador está ardiendo pero el inferior está frío, el termostato no abre el circuito hacia el radiador.",
+          en: "If the upper radiator hose is scorching hot while the lower hose remains cold, the thermostat is stuck closed.",
+          de: "Ist der obere Kühlerschlauch heiß und der untere kalt, öffnet das Thermostat den großen Kühlkreislauf nicht.",
+          fr: "Si la durite supérieure est brûlante et l'inférieure froide, le thermostat reste bloqué en position fermée.",
+          it: "Se il manicotto superiore è bollente e quello inferiore è freddo, il termostato è bloccato chiuso."
+        },
+        action: {
+          es: "Con el motor frío, rellena anticongelante orgánico G12/G13, purga aire del circuito y sustituye el termostato.",
+          en: "Once cold, top up coolant, bleed air pockets from the cooling system, and replace the thermostat.",
+          de: "Bei kaltem Motor Kühlmittel auffüllen, System entlüften und das Thermostat austauschen.",
+          fr: "À froid, complétez le liquide de refroidissement, purgez l'air et remplacez le thermostat.",
+          it: "A motore freddo, rabbocca il liquido refrigerante, spurga l'aria e sostituisci il termostato."
+        }
+      },
+      {
+        id: "overheat_fan_pump",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto"],
+        icon: "fa-fan",
+        tags: ["refrigeracion", "motor", "coche", "moto"],
+        label: {
+          es: "Electroventilador o\nBomba de Agua",
+          en: "Cooling Fan or\nWater Pump Failure",
+          de: "Kühlerlüfter oder\nWasserpumpe defekt",
+          fr: "Motoventilateur ou\nPompe à Eau HS",
+          it: "Elettroventola o\nPompa Acqua Guasta"
+        },
+        explanation: {
+          es: "Si el vehículo se calienta solo en atascos/ciudad pero en carretera baja la temperatura, falla el electroventilador o su termocontacto.",
+          en: "If overheating happens only in city traffic but cools down at highway speeds, the radiator fan or temp switch has failed.",
+          de: "Überhitzt der Motor nur im Stadtverkehr, aber nicht auf der Landstraße, ist der Kühlerlüfter oder Thermoschalter defekt.",
+          fr: "Si la surchauffe survient uniquement en ville/bouchons, le ventilateur ou sa sonde thermique est défaillant.",
+          it: "Se surriscalda solo nel traffico cittadino ma scende in velocità, l'elettroventola o il bulbo sono guasti."
+        },
+        action: {
+          es: "Revisa fusible/relé del ventilador y sensor de temperatura ECT. Si hay fuga por la polea, cambia la bomba de agua.",
+          en: "Check fan fuse/relay and ECT temperature sensor. If coolant leaks from the pump weep hole, replace the water pump.",
+          de: "Lüftersicherung/-relais und Temperatursensor prüfen. Bei Undichtigkeit an der Riemenscheibe Wasserpumpe ersetzen.",
+          fr: "Vérifiez fusible/relais du ventilateur et sonde ECT. En cas de fuite, remplacez la pompe à eau.",
+          it: "Controlla fusibile/relè ventola e sensore temperatura. Se perde liquido, sostituisci la pompa acqua."
+        }
+      },
+
+      // LEVEL 2 & 3: BRAKES SOLUTIONS
+      {
+        id: "brakes_air_fluid",
+        type: "solution",
+        vehicle: "all",
+        icon: "fa-droplet",
+        tags: ["frenos", "coche", "moto"],
+        label: {
+          es: "Aire en Circuito o\nLíquido Degradado",
+          en: "Air in Brake Lines or\nDegraded Fluid",
+          de: "Luft im Bremssystem /\nAlte Bremsflüssigkeit",
+          fr: "Air dans le Circuit ou\nLiquide Dégradé",
+          it: "Aria nel Circuito o\nLiquido Degradato"
+        },
+        explanation: {
+          es: "El líquido de frenos es higroscópico (absorbe humedad). Al calentarse hierve creando burbujas de vapor que vuelven esponjoso el pedal/maneta.",
+          en: "Brake fluid absorbs moisture over time. Under heat it boils, creating compressible vapor bubbles and a spongy lever/pedal.",
+          de: "Bremsflüssigkeit zieht Wasser an. Bei Hitze entstehen Dampfblasen, die zu einem schwammigen Bremsgefühl führen.",
+          fr: "Le liquide de frein absorbe l'humidité. En chauffant, il bout et crée des bulles d'air rendant la pédale spongieuse.",
+          it: "Il liquido freni assorbe umidità. Scaldandosi bolle e crea bolle d'aria che rendono spugnosa la frenata."
+        },
+        action: {
+          es: "Realiza un purgado completo del circuito hidráulico renovando todo el líquido DOT4 / DOT5.1 y revisa latiguillos.",
+          en: "Perform a full hydraulic brake bleed with fresh DOT4 / DOT5.1 fluid and inspect brake hoses for leaks.",
+          de: "Bremssystem komplett mit frischer DOT4-/DOT5.1-Flüssigkeit entlüften und Bremsschläuche auf Dichtheit prüfen.",
+          fr: "Effectuez une purge complète avec du liquide DOT4 / DOT5.1 neuf et contrôlez les durites.",
+          it: "Esegui uno spurgo completo con liquido DOT4 / DOT5.1 nuovo e controlla i tubi freno."
+        }
+      },
+      {
+        id: "brakes_pads_discs",
+        type: "solution",
+        vehicle: "all",
+        icon: "fa-compact-disc",
+        tags: ["frenos", "coche", "moto"],
+        label: {
+          es: "Pastillas Gastadas o\nDiscos Alabeados",
+          en: "Worn Brake Pads or\nWarped Rotors",
+          de: "Verschlissene Beläge /\nVerzogene Scheiben",
+          fr: "Plaquettes Usées ou\nDisques Voilés",
+          it: "Pastiglie Usurate o\nDischi Ovalizzati"
+        },
+        explanation: {
+          es: "El chirrido metálico indica que el avisador de desgaste toca el disco. Si vibra el volante o manillar al frenar, los discos están alabeados.",
+          en: "Metallic squealing means the wear indicator is hitting the rotor. Steering wheel/handlebar vibration under braking indicates warped discs.",
+          de: "Metallisches Quietschen zeigt abgefahrene Beläge an. Vibrieren beim Bremsen deutet auf verzogene Bremsscheiben hin.",
+          fr: "Le grincement indique des plaquettes en fin de vie. Des vibrations au freinage signalent des disques voilés.",
+          it: "Il fischio metallico indica pastiglie finite. Vibrazioni in frenata indicano dischi ovalizzati."
+        },
+        action: {
+          es: "Sustituye el juego de pastillas de freno, limpia y engrasa los pasadores de la pinza y verifica el espesor mínimo del disco.",
+          en: "Replace the brake pad set, clean and lubricate caliper guide pins, and check minimum rotor thickness.",
+          de: "Bremsbeläge erneuern, Führungsbolzen des Bremssattels reinigen/fetten und Mindestdicke der Scheibe prüfen.",
+          fr: "Remplacez les plaquettes, graissez les colonnettes d'étrier et vérifiez l'épaisseur minimale des disques.",
+          it: "Sostituisci le pastiglie, pulisci e lubrifica i perni della pinza e controlla lo spessore minimo del disco."
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 4. DIRECTED EDGES (TOP-DOWN HIERARCHY WITH MULTILINGUAL LABELS)
+    // =========================================================================
+    const TREE_EDGES = [
+      // From Root
+      { id: "e_root_moto", source: "root", target: "moto_no_start", label: { es: "Moto", en: "Moto", de: "Motorrad", fr: "Moto", it: "Moto" } },
+      { id: "e_root_car", source: "root", target: "car_no_start", label: { es: "Coche", en: "Car", de: "Auto", fr: "Voiture", it: "Auto" } },
+      { id: "e_root_heat", source: "root", target: "shared_overheat", label: { es: "Temperatura Alta", en: "High Temp", de: "Hohe Temp.", fr: "Surchauffe", it: "Alta Temp." } },
+      { id: "e_root_brake", source: "root", target: "shared_brakes", label: { es: "Frenada", en: "Braking", de: "Bremsen", fr: "Freinage", it: "Frenata" } },
+      { id: "e_root_bike", source: "root", target: "bike_issue", label: { es: "Bici (incl. eléctrica)", en: "Bike (incl. e-bike)", de: "Fahrrad (auch E-Bike)", fr: "Vélo (électrique inclus)", it: "Bici (anche elettrica)" } },
+      { id: "e_root_scooter", source: "root", target: "scooter_issue", label: { es: "Patinete eléctrico", en: "Electric scooter", de: "E-Roller", fr: "Trottinette électrique", it: "Monopattino elettrico" } },
+
+      // From Bike Issue
+      { id: "e_bike_battery", source: "bike_issue", target: "ebike_battery_sol", label: { es: "Pantalla no enciende", en: "Display stays dark", de: "Display bleibt dunkel", fr: "Écran éteint", it: "Display spento" } },
+      { id: "e_bike_drive", source: "bike_issue", target: "bike_drivetrain_sol", label: { es: "Cadena no mueve rueda", en: "Chain won't turn wheel", de: "Kette dreht Rad nicht", fr: "Chaîne n'entraîne pas", it: "Catena non muove ruota" } },
+
+      // From Scooter Issue
+      { id: "e_scooter_battery", source: "scooter_issue", target: "scooter_battery_sol", label: { es: "No enciende ni cargando", en: "Won't light after charging", de: "Bleibt auch nach Laden aus", fr: "Ne s'allume pas après charge", it: "Non si accende nemmeno dopo carica" } },
+      { id: "e_scooter_motor", source: "scooter_issue", target: "scooter_motor_sol", label: { es: "Enciende, rueda no gira", en: "Lights on, wheel stuck", de: "Display an, Rad steht", fr: "Écran allumé, roue bloquée", it: "Display acceso, ruota ferma" } },
+
+      // From Moto No Start
+      { id: "e_moto_kill", source: "moto_no_start", target: "moto_killswitch", label: { es: "Solo clic / no gira", en: "Click, no crank", de: "Nur Klicken", fr: "Clic, ne tourne pas", it: "Solo clic, non gira" } },
+      { id: "e_moto_spark", source: "moto_no_start", target: "moto_spark_check", label: { es: "Gira con fuerza", en: "Cranks strongly", de: "Dreht kräftig", fr: "Tourne franchement", it: "Gira forte" } },
+
+      // From Moto Spark Check
+      { id: "e_spark_no", source: "moto_spark_check", target: "moto_no_spark_sol", label: { es: "NO vi chispa", en: "NO spark seen", de: "KEIN Funke gesehen", fr: "PAS d'étincelle vue", it: "NO scintilla vista" } },
+      { id: "e_spark_yes", source: "moto_spark_check", target: "moto_fuel_system", label: { es: "SÍ: chispa azul", en: "YES: blue spark", de: "JA: blauer Funke", fr: "OUI : étincelle bleue", it: "SÌ: scintilla blu" } },
+
+      // From Moto Fuel System
+      { id: "e_moto_carb", source: "moto_fuel_system", target: "moto_carburetor", label: { es: "Ves carburador", en: "You see carburettor", de: "Vergaser sichtbar", fr: "Carburateur visible", it: "Vedi carburatore" } },
+      { id: "e_moto_efi", source: "moto_fuel_system", target: "moto_injection", label: { es: "Ves enchufe EFI", en: "You see EFI plug", de: "Einspritzung sichtbar", fr: "Connecteur EFI visible", it: "Vedi connettore EFI" } },
+
+      // From Car No Start
+      { id: "e_car_bat", source: "car_no_start", target: "car_battery_check", label: { es: "Clics / gira lento", en: "Clicks / slow crank", de: "Klickt / dreht langsam", fr: "Clics / rotation lente", it: "Clic / gira lento" } },
+      { id: "e_car_fuel", source: "car_no_start", target: "car_fuel_air", label: { es: "Gira bien, no arranca", en: "Cranks, won't fire", de: "Dreht, zündet nicht", fr: "Tourne, ne démarre pas", it: "Gira, non parte" } },
+
+      // From Car Battery Check
+      { id: "e_bat_low", source: "car_battery_check", target: "car_battery_alt_sol", label: { es: "Marca < 12,2 V", en: "Reads < 12.2 V", de: "Zeigt < 12,2 V", fr: "Lit < 12,2 V", it: "Legge < 12,2 V" } },
+      { id: "e_bat_ok", source: "car_battery_check", target: "car_starter_sol", label: { es: "Marca 12,4-12,6 V", en: "Reads 12.4-12.6 V", de: "Zeigt 12,4-12,6 V", fr: "Lit 12,4-12,6 V", it: "Legge 12,4-12,6 V" } },
+
+      // From Car Fuel & Air
+      { id: "e_car_pump", source: "car_fuel_air", target: "car_fuel_pump_sol", label: { es: "No oyes bomba", en: "No pump hum", de: "Kein Pumpensummen", fr: "Pas de ronronnement", it: "Nessun ronzio" } },
+      { id: "e_car_sens", source: "car_fuel_air", target: "car_sensors_sol", label: { es: "Sale código OBD2", en: "OBD2 code appears", de: "OBD2-Code da", fr: "Code OBD2 affiché", it: "Appare codice OBD2" } },
+
+      // From Overheating
+      { id: "e_heat_therm", source: "shared_overheat", target: "overheat_thermostat", label: { es: "Arriba caliente", en: "Top hot, bottom cold", de: "Oben heiß, unten kalt", fr: "Dessus chaud, dessous froid", it: "Sopra caldo, sotto freddo" } },
+      { id: "e_heat_fan", source: "shared_overheat", target: "overheat_fan_pump", label: { es: "Ventilador parado", en: "Fan not spinning", de: "Lüfter steht", fr: "Ventilateur arrêté", it: "Ventola ferma" } },
+
+      // From Brakes
+      { id: "e_brake_air", source: "shared_brakes", target: "brakes_air_fluid", label: { es: "Pedal blando", en: "Spongy pedal", de: "Weiches Pedal", fr: "Pédale molle", it: "Pedale spugnoso" } },
+      { id: "e_brake_pad", source: "shared_brakes", target: "brakes_pads_discs", label: { es: "Chirrido / vibración", en: "Squeal / vibration", de: "Quietschen / Vibrieren", fr: "Grincement / vibration", it: "Fischio / vibrazione" } }
+    ];
+
+    // =========================================================================
+    // 5. APPLICATION STATE
+    // =========================================================================
+    function chooseSetupLanguage(lang) {
+      setLanguage(lang);
+      document.getElementById('setup-step-language').classList.add('hidden');
+      document.getElementById('setup-step-vehicle').classList.remove('hidden');
+      document.getElementById('setup-step-badge').textContent = '2 / 2';
+    }
+
+    function chooseSetupVehicle(veh) {
+      setVehicleFilter(veh);
+      document.getElementById('setup-overlay').classList.add('hidden');
+    }
+
+    let cy = null;
+    let currentLang = 'es';
+    let currentVehicle = 'all'; // 'all' | 'car' | 'moto' | 'bike' | 'scooter'
+    let activeTags = new Set();
+    let searchQuery = '';
+    let selectedNodeId = null;
+    let collapsedNodes = new Set(); // Stores IDs of nodes whose descendants are collapsed
+
+    // =========================================================================
+    // 6. INITIALIZE CYTOSCAPE + DAGRE LAYOUT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      cytoscape.use(cytoscapeDagre);
+
+      cy = cytoscape({
+        container: document.getElementById('cy'),
+        elements: buildGraphElements(),
+        minZoom: 0.3,
+        maxZoom: 2.2,
+        wheelSensitivity: 0.25,
+        autoungrabify: true, // node positions stay fixed
+        style: [
+          {
+            selector: 'node',
+            style: {
+              'shape': 'round-rectangle',
+              'width': 176,
+              'height': 62,
+              'padding': '10px',
+              'label': 'data(label)',
+              'text-valign': 'center',
+              'text-halign': 'center',
+              'text-wrap': 'wrap',
+              'text-max-width': 156,
+              'font-family': 'Inter, sans-serif',
+              'font-size': '12px',
+              'font-weight': '700',
+              'color': '#f8fafc',
+              'background-color': '#1e293b',
+              'border-width': 2,
+              'border-color': '#475569',
+              'transition-property': 'opacity, background-color, border-color, width, height',
+              'transition-duration': '0.25s'
+            }
+          },
+          // Root Node Style
+          {
+            selector: 'node[type="root"]',
+            style: {
+              'background-color': '#0e7490',
+              'border-color': '#22d3ee',
+              'border-width': 3,
+              'color': '#ffffff',
+              'font-size': '13px',
+              'width': 195,
+              'height': 68
+            }
+          },
+          // Check / Diagnostic Node Style
+          {
+            selector: 'node[type="check"]',
+            style: {
+              'background-color': '#1e293b',
+              'border-color': '#f59e0b',
+              'border-width': 2.5,
+              'color': '#fef3c7'
+            }
+          },
+          // Solution Node Style
+          {
+            selector: 'node[type="solution"]',
+            style: {
+              'background-color': '#064e3b',
+              'border-color': '#34d399',
+              'border-width': 2.5,
+              'color': '#ecfdf5'
+            }
+          },
+          // Collapsed indicator style
+          {
+            selector: 'node.has-collapsed',
+            style: {
+              'border-style': 'dashed',
+              'border-width': 3.5
+            }
+          },
+          // Selected Node Highlight
+          {
+            selector: 'node.selected-node',
+            style: {
+              'border-color': '#38bdf8',
+              'border-width': 4,
+              'background-color': '#0369a1',
+              'color': '#ffffff'
+            }
+          },
+          // Search / Tag Highlighted Node
+          {
+            selector: 'node.highlighted',
+            style: {
+              'opacity': 1,
+              'border-color': '#22d3ee',
+              'border-width': 3.5
+            }
+          },
+          // Dimmed Node (when filtering/searching)
+          {
+            selector: 'node.dimmed',
+            style: {
+              'opacity': 0.2
+            }
+          },
+          // Edges
+          {
+            selector: 'edge',
+            style: {
+              'width': 2.2,
+              'line-color': '#475569',
+              'target-arrow-color': '#64748b',
+              'target-arrow-shape': 'triangle',
+              'curve-style': 'taxi',
+              'taxi-direction': 'downward',
+              'taxi-turn': 22,
+              'taxi-turn-min-distance': 8,
+              'label': 'data(label)',
+              'font-family': 'JetBrains Mono, monospace',
+              'font-size': '10px',
+              'font-weight': '600',
+              'color': '#94a3b8',
+              'text-background-color': '#0b101b',
+              'text-background-opacity': 0.92,
+              'text-background-padding': '3px',
+              'text-background-shape': 'roundrectangle',
+              'text-border-color': '#1e293b',
+              'text-border-width': 1,
+              'text-border-opacity': 0.8,
+              'transition-property': 'opacity, line-color, target-arrow-color, width',
+              'transition-duration': '0.25s'
+            }
+          },
+          {
+            selector: 'edge.highlighted',
+            style: {
+              'opacity': 1,
+              'width': 3.2,
+              'line-color': '#22d3ee',
+              'target-arrow-color': '#22d3ee',
+              'color': '#67e8f9'
+            }
+          },
+          {
+            selector: 'edge.dimmed',
+            style: {
+              'opacity': 0.14
+            }
+          }
+        ]
+      });
+
+      // Run Top-Down Dagre Layout
+      runDagreLayout(true);
+
+      // Render Bottom Tag Chips & UI Strings
+      renderTagsBar();
+      updateUILanguage();
+
+      // Tap always opens the card and expands that node's children
+      cy.on('tap', 'node', (evt) => {
+        document.getElementById('mobile-tap-hint').classList.add('hidden');
+        selectAndInspectNode(evt.target.id());
+      });
+
+      // Background Click -> Deselect Card (keep filters)
+      cy.on('tap', (evt) => {
+        if (evt.target === cy) {
+          closeCard();
+        }
+      });
+
+      // Resize listener
+      window.addEventListener('resize', () => {
+        if (cy) cy.resize();
+      });
+
+    });
+
+    // =========================================================================
+    // 7. BUILD GRAPH ELEMENTS & DAGRE LAYOUT
+    // =========================================================================
+    function buildGraphElements() {
+      const elements = [];
+
+      TREE_NODES.forEach(n => {
+        elements.push({
+          group: 'nodes',
+          data: {
+            id: n.id,
+            type: n.type,
+            vehicle: n.vehicle,
+            tags: n.tags,
+            label: n.label[currentLang] || n.label.es
+          }
+        });
+      });
+
+      TREE_EDGES.forEach(e => {
+        elements.push({
+          group: 'edges',
+          data: {
+            id: e.id,
+            source: e.source,
+            target: e.target,
+            label: e.label[currentLang] || e.label.es
+          }
+        });
+      });
+
+      return elements;
+    }
+
+    function runDagreLayout(fit = true) {
+      if (!cy) return;
+      const visibleElements = cy.elements(':visible');
+      visibleElements.layout({
+        name: 'dagre',
+        rankDir: 'TB', // Top to Bottom hierarchy
+        nodeSep: 42,
+        rankSep: 72,
+        edgeSep: 20,
+        animate: false,
+        fit: fit,
+        padding: 45
+      }).run();
+    }
+
+    // =========================================================================
+    // 8. EXPAND / COLLAPSE SUBTREES
+    // =========================================================================
+    function getDescendants(nodeId, acc = new Set()) {
+      TREE_EDGES.forEach(edge => {
+        if (edge.source === nodeId && !acc.has(edge.target)) {
+          acc.add(edge.target);
+          getDescendants(edge.target, acc);
+        }
+      });
+      return acc;
+    }
+
+    function getAncestors(nodeId, acc = new Set()) {
+      TREE_EDGES.forEach(edge => {
+        if (edge.target === nodeId && !acc.has(edge.source)) {
+          acc.add(edge.source);
+          getAncestors(edge.source, acc);
+        }
+      });
+      return acc;
+    }
+
+    function toggleNodeCollapse(nodeId) {
+      const descendants = getDescendants(nodeId);
+      if (descendants.size === 0) return; // Leaf node
+
+      if (collapsedNodes.has(nodeId)) {
+        collapsedNodes.delete(nodeId);
+      } else {
+        collapsedNodes.add(nodeId);
+      }
+      applyVisibilityAndHighlights();
+      if (selectedNodeId === nodeId) {
+        updateCardToggleButton(nodeId);
+      }
+    }
+
+    function toggleSelectedNodeBranch() {
+      if (selectedNodeId) {
+        toggleNodeCollapse(selectedNodeId);
+      }
+    }
+
+    function expandAllNodes() {
+      collapsedNodes.clear();
+      applyVisibilityAndHighlights();
+      if (selectedNodeId) updateCardToggleButton(selectedNodeId);
+    }
+
+    function collapseToRoot() {
+      collapsedNodes.clear();
+      // Collapse level 1 branches
+      ['moto_no_start', 'car_no_start', 'bike_issue', 'scooter_issue', 'shared_overheat', 'shared_brakes'].forEach(id => {
+        collapsedNodes.add(id);
+      });
+      applyVisibilityAndHighlights();
+      if (selectedNodeId) updateCardToggleButton(selectedNodeId);
+    }
+
+    function resetView() {
+      if (!cy) return;
+      cy.animate({
+        fit: { eles: cy.elements(':visible'), padding: 45 },
+        duration: 350
+      });
+    }
+
+    // =========================================================================
+    // 9. FILTERING, SEARCH & HIGHLIGHTING ENGINE
+    // =========================================================================
+    function vehicleMatches(node, veh) {
+      if (veh === 'all') return true;
+      if (node.vehicles) return node.vehicles.includes(veh);
+      return node.vehicle === 'all' || node.vehicle === veh;
+    }
+
+    function setVehicleFilter(veh) {
+      currentVehicle = veh;
+      // Update button styles
+      document.querySelectorAll('.veh-btn').forEach(btn => {
+        btn.classList.remove('bg-cyan-500', 'text-slate-950', 'shadow-sm');
+        btn.classList.add('text-slate-300', 'hover:text-white');
+      });
+      const activeBtn = document.getElementById(`btn-veh-${veh}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-300', 'hover:text-white');
+        activeBtn.classList.add('bg-cyan-500', 'text-slate-950', 'shadow-sm');
+      }
+
+      // Auto-expand to reveal matching vehicle branches
+      if (veh !== 'all') {
+        collapsedNodes.clear();
+      }
+      applyVisibilityAndHighlights();
+
+      // Keep the open card consistent with the new vehicle (or close it)
+      if (selectedNodeId) {
+        const sel = TREE_NODES.find(n => n.id === selectedNodeId);
+        if (sel && vehicleMatches(sel, veh)) selectAndInspectNode(selectedNodeId, false);
+        else closeCard();
+      }
+    }
+
+    function toggleTagFilter(tagId) {
+      if (activeTags.has(tagId)) {
+        activeTags.delete(tagId);
+      } else {
+        activeTags.add(tagId);
+      }
+      renderTagsBar();
+      applyVisibilityAndHighlights();
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (searchQuery.length > 0 || activeTags.size > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      applyVisibilityAndHighlights();
+    }
+
+    function clearFilters() {
+      searchQuery = '';
+      activeTags.clear();
+      document.getElementById('search-input').value = '';
+      document.getElementById('btn-clear-search').classList.add('hidden');
+      renderTagsBar();
+      applyVisibilityAndHighlights();
+    }
+
+    function applyVisibilityAndHighlights() {
+      if (!cy) return;
+
+      const hasSearchOrTags = searchQuery.length > 0 || activeTags.size > 0;
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (hasSearchOrTags) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      // 1. Determine matched nodes if search or tags are active
+      const directMatches = new Set();
+      if (hasSearchOrTags) {
+        TREE_NODES.forEach(node => {
+          // Vehicle filter check
+          if (!vehicleMatches(node, currentVehicle)) return;
+
+          let tagMatch = true;
+          if (activeTags.size > 0) {
+            // Node must match ALL selected tags (or at least one if multiple; let's use OR for intuitive discovery, or AND if refined. Let's use OR so clicking #motor and #carburador lights up both!)
+            tagMatch = Array.from(activeTags).some(t => node.tags.includes(t));
+          }
+
+          let textMatch = true;
+          if (searchQuery.length > 0) {
+            const labelTxt = (node.label[currentLang] || '').toLowerCase();
+            const expTxt = (node.explanation[currentLang] || '').toLowerCase();
+            const actTxt = (node.action[currentLang] || '').toLowerCase();
+            const tagLabels = node.tags.map(tid => {
+              const tObj = TAGS_DATA.find(x => x.id === tid);
+              return tObj ? (tObj.labels[currentLang] || tid).toLowerCase() : tid;
+            }).join(' ');
+
+            textMatch = labelTxt.includes(searchQuery) ||
+                        expTxt.includes(searchQuery) ||
+                        actTxt.includes(searchQuery) ||
+                        tagLabels.includes(searchQuery);
+          }
+
+          if (tagMatch && textMatch) {
+            directMatches.add(node.id);
+            // Automatically expand ancestors of matched nodes so they are visible!
+            const ancestors = getAncestors(node.id);
+            ancestors.forEach(ancId => collapsedNodes.delete(ancId));
+          }
+        });
+      }
+
+      // 2. Compute hidden nodes from collapsedNodes
+      const hiddenByCollapse = new Set();
+      collapsedNodes.forEach(cId => {
+        getDescendants(cId).forEach(dId => hiddenByCollapse.add(dId));
+      });
+
+      // 3. Apply visibility & classes to Cytoscape nodes
+      const highlightedSet = new Set(directMatches);
+      if (hasSearchOrTags) {
+        directMatches.forEach(mId => {
+          getAncestors(mId).forEach(aId => highlightedSet.add(aId));
+        });
+      }
+
+      cy.batch(() => {
+        cy.nodes().forEach(cyNode => {
+          const id = cyNode.id();
+          const meta = TREE_NODES.find(n => n.id === id);
+
+          // Vehicle filter visibility
+          const vehicleHidden = !vehicleMatches(meta, currentVehicle);
+          const collapseHidden = hiddenByCollapse.has(id);
+
+          if (vehicleHidden || collapseHidden) {
+            cyNode.style('display', 'none');
+          } else {
+            cyNode.style('display', 'element');
+          }
+
+          // Collapsed dashed border indicator
+          if (collapsedNodes.has(id)) {
+            cyNode.addClass('has-collapsed');
+          } else {
+            cyNode.removeClass('has-collapsed');
+          }
+
+          // Highlight / Dim classes
+          cyNode.removeClass('highlighted dimmed');
+          if (hasSearchOrTags) {
+            if (highlightedSet.has(id)) {
+              cyNode.addClass('highlighted');
+            } else {
+              cyNode.addClass('dimmed');
+            }
+          }
+        });
+
+        cy.edges().forEach(cyEdge => {
+          const src = cyEdge.source();
+          const tgt = cyEdge.target();
+          if (src.style('display') === 'none' || tgt.style('display') === 'none') {
+            cyEdge.style('display', 'none');
+          } else {
+            cyEdge.style('display', 'element');
+          }
+
+          cyEdge.removeClass('highlighted dimmed');
+          if (hasSearchOrTags) {
+            if (highlightedSet.has(src.id()) && highlightedSet.has(tgt.id())) {
+              cyEdge.addClass('highlighted');
+            } else {
+              cyEdge.addClass('dimmed');
+            }
+          }
+        });
+      });
+
+      // Update match counter badge
+      const statusPill = document.getElementById('filter-status');
+      const matchCountEl = document.getElementById('match-count');
+      if (hasSearchOrTags) {
+        statusPill.classList.remove('hidden');
+        matchCountEl.textContent = directMatches.size;
+      } else {
+        statusPill.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 10. NODE SELECTION & VISUAL DIAGNOSTIC CARD
+    // =========================================================================
+    function renderPartsLinks(nodeId) {
+      const section = document.getElementById('card-parts-section');
+      const node = TREE_NODES.find(n => n.id === nodeId);
+      const veh = currentVehicle === 'all' ? (node && node.vehicle) : currentVehicle;
+      const part = PART_QUERIES[nodeId];
+      const sites = PARTS_SITES[veh];
+      if (!part || !sites || veh === 'all') {
+        section.classList.add('hidden');
+        return;
+      }
+      const ui = UI_STRINGS[currentLang];
+      ['new', 'used'].forEach(condition => {
+        const container = document.getElementById(`card-parts-${condition}`);
+        container.innerHTML = '';
+        const word = condition === 'new' ? ui.partsNewWord : ui.partsUsedWord;
+        const query = encodeURIComponent(`${part} ${ui.vehicles[veh]} ${word}`);
+        sites[condition].forEach(site => {
+          const link = document.createElement('a');
+          link.href = site.url.replace('{q}', query);
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/60 text-slate-200 hover:text-cyan-200 transition-all';
+          link.textContent = site.name;
+          container.appendChild(link);
+        });
+      });
+      section.classList.remove('hidden');
+    }
+
+    function selectAndInspectNode(nodeId, centerOnNode = true) {
+      const nodeData = TREE_NODES.find(n => n.id === nodeId);
+      if (!nodeData) return;
+
+      selectedNodeId = nodeId;
+
+      // Selecting a node always reveals its next steps
+      if (collapsedNodes.has(nodeId)) {
+        collapsedNodes.delete(nodeId);
+        applyVisibilityAndHighlights();
+      }
+
+      // Highlight selected node in Cytoscape
+      cy.nodes().removeClass('selected-node');
+      const cyNode = cy.getElementById(nodeId);
+      if (cyNode) {
+        cyNode.addClass('selected-node');
+        if (centerOnNode) {
+          cy.animate({
+            center: { eles: cyNode },
+            duration: 300
+          });
+        }
+      }
+
+      // Populate Card UI
+      const ui = UI_STRINGS[currentLang];
+      const card = document.getElementById('node-card');
+      card.classList.remove('hidden');
+
+      // Colors & Icons by Node Type
+      const headerBg = document.getElementById('card-header-bg');
+      const iconBox = document.getElementById('card-icon-box');
+      const iconEl = document.getElementById('card-icon');
+      const typeBadge = document.getElementById('card-type-badge');
+      const vehBadge = document.getElementById('card-vehicle-badge');
+
+      iconEl.className = `fa-solid ${nodeData.icon}`;
+      typeBadge.textContent = ui.types[nodeData.type] || nodeData.type;
+      vehBadge.textContent = ui.vehicles[nodeData.vehicle] || nodeData.vehicle;
+
+      if (nodeData.type === 'root') {
+        headerBg.className = 'p-3 sm:p-4 border-b border-slate-800 bg-gradient-to-r from-cyan-950/80 to-slate-900 flex items-start justify-between gap-3';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 text-lg flex-shrink-0';
+        typeBadge.className = 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold';
+      } else if (nodeData.type === 'check') {
+        headerBg.className = 'p-3 sm:p-4 border-b border-slate-800 bg-gradient-to-r from-amber-950/60 to-slate-900 flex items-start justify-between gap-3';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 text-lg flex-shrink-0';
+        typeBadge.className = 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold';
+      } else {
+        headerBg.className = 'p-3 sm:p-4 border-b border-slate-800 bg-gradient-to-r from-emerald-950/70 to-slate-900 flex items-start justify-between gap-3';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300 text-lg flex-shrink-0';
+        typeBadge.className = 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold';
+      }
+
+      // Title, Explanation & Action
+      document.getElementById('card-title').textContent = (nodeData.label[currentLang] || nodeData.label.es).replace(/\n/g, ' ');
+      document.getElementById('card-explanation').textContent = nodeData.explanation[currentLang] || nodeData.explanation.es;
+      document.getElementById('card-action').textContent = nodeData.action[currentLang] || nodeData.action.es;
+
+      // Photo of the part, always matching the active vehicle
+      const partImage = NODE_IMAGES[nodeId];
+      const pickedImage = partImage && partImage.files && Object.prototype.hasOwnProperty.call(partImage.files, currentVehicle)
+        ? partImage.files[currentVehicle]
+        : partImage;
+      const imageSection = document.getElementById('card-image-section');
+      if (pickedImage) {
+        imageSection.classList.remove('hidden');
+        const imgEl = document.getElementById('card-image');
+        imgEl.src = 'assets/' + pickedImage.file;
+        imgEl.alt = (nodeData.label[currentLang] || nodeData.label.es).replace(/\n/g, ' ');
+        document.getElementById('card-image-veh').textContent = ui.vehicles[pickedImage.veh] || '';
+      } else {
+        imageSection.classList.add('hidden');
+      }
+
+      // New and second-hand part listings for the active vehicle
+      renderPartsLinks(nodeId);
+
+      // Plain-language guide: what to do and how to tell SÍ from NO
+      const how = HOWTO[nodeId] || {};
+      const levelBadge = document.getElementById('card-level-badge');
+      levelBadge.textContent = ui.levels[how.level] || '';
+      levelBadge.classList.toggle('hidden', !how.level);
+
+      const howSection = document.getElementById('card-how-section');
+      const steps = how.steps && (how.steps[currentLang] || how.steps.es);
+      if (steps) {
+        howSection.classList.remove('hidden');
+        document.getElementById('card-how-tools').textContent = how.tools ? (how.tools[currentLang] || how.tools.es) : '';
+        const stepsEl = document.getElementById('card-how-steps');
+        stepsEl.innerHTML = '';
+        steps.forEach((step, i) => {
+          const li = document.createElement('li');
+          li.className = 'flex gap-2.5';
+          li.innerHTML = `<span class="flex-shrink-0 w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold flex items-center justify-center">${i + 1}</span><span></span>`;
+          li.lastElementChild.textContent = step;
+          stepsEl.appendChild(li);
+        });
+        ['yes', 'no'].forEach(key => {
+          const textEl = document.getElementById(`card-how-${key}`);
+          const box = textEl.parentElement;
+          if (how[key]) {
+            textEl.textContent = how[key][currentLang] || how[key].es;
+            box.classList.remove('hidden');
+          } else {
+            box.classList.add('hidden');
+          }
+        });
+        document.getElementById('ui-card-choice-hint').classList.toggle('hidden', !(how.yes || how.no));
+      } else {
+        howSection.classList.add('hidden');
+      }
+
+      const workshopNote = document.getElementById('card-workshop-note');
+      workshopNote.textContent = ui.cardWorkshopNote;
+      workshopNote.classList.toggle('hidden', !(how.level >= 2));
+
+      // Render Tags inside Card
+      const cardTagsEl = document.getElementById('card-tags');
+      cardTagsEl.innerHTML = '';
+      nodeData.tags.forEach(tagId => {
+        const tagObj = TAGS_DATA.find(t => t.id === tagId);
+        const tagLabel = tagObj ? (tagObj.labels[currentLang] || tagId) : tagId;
+        const btn = document.createElement('button');
+        btn.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-800 hover:bg-cyan-950 text-cyan-300 border border-slate-700 hover:border-cyan-500/50 transition-colors';
+        btn.textContent = `#${tagLabel}`;
+        btn.onclick = () => {
+          if (!activeTags.has(tagId)) {
+            toggleTagFilter(tagId);
+          }
+        };
+        cardTagsEl.appendChild(btn);
+      });
+
+      // Render Next Steps (Children Edges)
+      const childrenListEl = document.getElementById('card-children-list');
+      const toggleBranchBtn = document.getElementById('btn-toggle-branch');
+      childrenListEl.innerHTML = '';
+
+      const outgoingEdges = TREE_EDGES.filter(e => e.source === nodeId);
+      if (outgoingEdges.length === 0) {
+        toggleBranchBtn.classList.add('hidden');
+        childrenListEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/25 text-xs text-emerald-200 flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span>${ui.leafNodeMsg}</span>
+          </div>
+        `;
+      } else {
+        toggleBranchBtn.classList.remove('hidden');
+        updateCardToggleButton(nodeId);
+
+        outgoingEdges.forEach(edge => {
+          const targetNode = TREE_NODES.find(n => n.id === edge.target);
+          if (!targetNode) return;
+
+          // Skip if hidden by vehicle filter
+          if (currentVehicle !== 'all' && targetNode.vehicle !== 'all' && targetNode.vehicle !== currentVehicle) {
+            return;
+          }
+
+          const edgeCond = edge.label[currentLang] || edge.label.es;
+          const targetTitle = (targetNode.label[currentLang] || targetNode.label.es).replace(/\n/g, ' ');
+
+          const itemBtn = document.createElement('button');
+          itemBtn.className = 'w-full text-left p-3 sm:p-2.5 min-h-[52px] rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-400/60 transition-all flex items-center justify-between gap-2 group';
+          itemBtn.innerHTML = `
+            <div class="min-w-0">
+              <span class="inline-block text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1">${edgeCond}</span>
+              <div class="text-sm sm:text-xs font-semibold text-white group-hover:text-cyan-200 truncate">${targetTitle}</div>
+            </div>
+            <i class="fa-solid fa-chevron-right text-slate-500 group-hover:text-cyan-400 text-xs transition-transform group-hover:translate-x-0.5"></i>
+          `;
+          itemBtn.onclick = () => selectAndInspectNode(targetNode.id, true);
+          childrenListEl.appendChild(itemBtn);
+        });
+      }
+
+      // Render Parent Backtrack Button
+      const parentEdge = TREE_EDGES.find(e => e.target === nodeId);
+      const parentSection = document.getElementById('card-parent-section');
+      if (parentEdge) {
+        const parentNode = TREE_NODES.find(n => n.id === parentEdge.source);
+        if (parentNode) {
+          parentSection.classList.remove('hidden');
+          document.getElementById('card-parent-name').textContent = (parentNode.label[currentLang] || parentNode.label.es).replace(/\n/g, ' ');
+          document.getElementById('btn-go-parent').onclick = () => selectAndInspectNode(parentNode.id, true);
+        }
+      } else {
+        parentSection.classList.add('hidden');
+      }
+    }
+
+    function updateCardToggleButton(nodeId) {
+      const ui = UI_STRINGS[currentLang];
+      const btn = document.getElementById('btn-toggle-branch');
+      if (collapsedNodes.has(nodeId)) {
+        btn.textContent = ui.expandChildren;
+      } else {
+        btn.textContent = ui.collapseChildren;
+      }
+    }
+
+    function closeCard() {
+      document.getElementById('node-card').classList.add('hidden');
+      if (cy) cy.nodes().removeClass('selected-node');
+      selectedNodeId = null;
+    }
+
+    // =========================================================================
+    // 11. BOTTOM TAGS BAR RENDERING
+    // =========================================================================
+    function renderTagsBar() {
+      const container = document.getElementById('tags-container');
+      container.innerHTML = '';
+
+      TAGS_DATA.forEach(tag => {
+        const isActive = activeTags.has(tag.id);
+        const label = tag.labels[currentLang] || tag.labels.es;
+
+        const chip = document.createElement('button');
+        chip.className = isActive
+          ? 'flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500 text-slate-950 border border-cyan-300 shadow-md shadow-cyan-500/25 flex items-center gap-1.5 transition-all'
+          : 'flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-950/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 hover:border-slate-600 flex items-center gap-1.5 transition-all';
+
+        chip.innerHTML = `
+          <i class="fa-solid ${tag.icon} ${isActive ? 'text-slate-950' : 'text-cyan-400'} text-[11px]"></i>
+          <span>#${label}</span>
+        `;
+        chip.onclick = () => toggleTagFilter(tag.id);
+        container.appendChild(chip);
+      });
+    }
+
+    // =========================================================================
+    // 12. LANGUAGE SWITCHER (ES, EN, DE, FR, IT)
+    // =========================================================================
+    function setLanguage(lang) {
+      if (!UI_STRINGS[lang]) return;
+      currentLang = lang;
+
+      // Update active language button styles
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) {
+          btn.className = 'lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        } else {
+          btn.className = 'lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent';
+        }
+      });
+
+      // Update UI labels
+      updateUILanguage();
+
+      // Update Cytoscape node & edge labels dynamically
+      if (cy) {
+        cy.batch(() => {
+          TREE_NODES.forEach(n => {
+            const cyNode = cy.getElementById(n.id);
+            if (cyNode) cyNode.data('label', n.label[currentLang] || n.label.es);
+          });
+          TREE_EDGES.forEach(e => {
+            const cyEdge = cy.getElementById(e.id);
+            if (cyEdge) cyEdge.data('label', e.label[currentLang] || e.label.es);
+          });
+        });
+      }
+
+      // Re-render bottom tags & active diagnostic card
+      renderTagsBar();
+      applyVisibilityAndHighlights();
+      if (selectedNodeId) {
+        selectAndInspectNode(selectedNodeId, false);
+      }
+    }
+
+    function updateUILanguage() {
+      const ui = UI_STRINGS[currentLang];
+      document.getElementById('ui-app-title').textContent = ui.appTitle;
+      document.getElementById('ui-app-subtitle').textContent = ui.appSubtitle;
+      document.getElementById('setup-vehicle-title').textContent = ui.setupVehicleTitle;
+      document.getElementById('setup-vehicle-sub').textContent = ui.setupVehicleSub;
+      document.getElementById('setup-lang-title').textContent = ui.setupLangTitle;
+      document.getElementById('setup-lang-sub').textContent = ui.setupLangSub;
+      document.getElementById('setup-tap-hint-text').textContent = ui.setupTapHint;
+      document.getElementById('ui-mobile-tap-hint').textContent = ui.setupTapHint;
+      document.getElementById('setup-veh-car').textContent = ui.vehCar;
+      document.getElementById('setup-veh-moto').textContent = ui.vehMoto;
+      document.getElementById('setup-veh-bike').textContent = ui.vehBike;
+      document.getElementById('setup-veh-scooter').textContent = ui.vehScooter;
+      document.getElementById('ui-veh-all').textContent = ui.vehAll;
+      document.getElementById('ui-veh-car').textContent = ui.vehCar;
+      document.getElementById('ui-veh-moto').textContent = ui.vehMoto;
+      document.getElementById('ui-veh-bike').textContent = ui.vehBike;
+      document.getElementById('ui-veh-scooter').textContent = ui.vehScooter;
+      document.getElementById('ui-btn-expand').textContent = ui.btnExpand;
+      document.getElementById('ui-btn-collapse').textContent = ui.btnCollapse;
+      document.getElementById('ui-btn-center').textContent = ui.btnCenter;
+      document.getElementById('ui-leg-root').textContent = ui.legRoot;
+      document.getElementById('ui-leg-check').textContent = ui.legCheck;
+      document.getElementById('ui-leg-sol').textContent = ui.legSol;
+      document.getElementById('ui-leg-hint').textContent = ui.legHint;
+      document.getElementById('search-input').placeholder = ui.searchPlaceholder;
+      document.getElementById('ui-matches-label').textContent = ui.matchesLabel;
+      document.getElementById('ui-card-what-title').textContent = ui.cardWhatTitle;
+      document.getElementById('ui-card-check-title').textContent = ui.cardCheckTitle;
+      document.getElementById('ui-card-image-title').textContent = ui.cardImageTitle;
+      document.getElementById('ui-card-parts-title').textContent = ui.cardPartsTitle;
+      document.getElementById('ui-card-parts-new').textContent = ui.partsNew;
+      document.getElementById('ui-card-parts-used').textContent = ui.partsUsed;
+      document.getElementById('card-parts-hint').textContent = ui.partsHint;
+      document.getElementById('ui-card-how-title').textContent = ui.cardHowTitle;
+      document.getElementById('ui-card-tools-title').textContent = ui.cardToolsTitle + ':';
+      document.getElementById('ui-card-yes-title').textContent = ui.cardYesTitle;
+      document.getElementById('ui-card-no-title').textContent = ui.cardNoTitle;
+      document.getElementById('ui-card-choice-hint').textContent = ui.cardChoiceHint;
+      document.getElementById('card-workshop-note').textContent = ui.cardWorkshopNote;
+      document.getElementById('ui-card-next-title').innerHTML = `<i class="fa-solid fa-code-branch text-cyan-400"></i> ${ui.cardNextTitle}`;
+      document.getElementById('ui-card-parent-label').textContent = ui.cardParentLabel;
+    }
+  </script>
+</body>
+</html>
