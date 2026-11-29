@@ -131,12 +131,20 @@
             <svg class="w-4 h-4" aria-hidden="true"><use href="#icon-scooter"></use></svg>
             <span id="ui-veh-scooter">Patinete</span>
           </button>
+          <button onclick="setVehicleFilter('elevator')" id="btn-veh-elevator" class="veh-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-up"></i>
+            <span id="ui-veh-elevator">Ascensor</span>
+          </button>
         </div>
       </div>
 
       <!-- Right Controls: Tree Actions & 5-Language Selector -->
       <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
         <!-- Graph Controls -->
+        <button onclick="openCatalog()" title="Common faults" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/80 transition-all flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/70">
+          <i class="fa-solid fa-list-check"></i>
+          <span id="ui-btn-catalog" class="hidden sm:inline">Fallos típicos</span>
+        </button>
         <div class="hidden sm:flex items-center bg-slate-900/90 backdrop-blur-md border border-slate-700/70 p-1 rounded-xl shadow-lg shadow-black/40 gap-1">
           <button onclick="expandAllNodes()" title="Expand All" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/80 transition-all flex items-center gap-1.5">
             <i class="fa-solid fa-maximize"></i>
@@ -360,6 +368,22 @@
 
   </footer>
 
+  <!-- CATALOG: quick reference of typical faults (Spanish) -->
+  <div id="catalog-overlay" class="hidden fixed inset-0 z-[60] items-center justify-center bg-slate-950/95 backdrop-blur-xl p-3">
+    <div class="w-full max-w-4xl max-h-[86dvh] bg-slate-900/95 border border-slate-700 rounded-2xl shadow-2xl shadow-black/70 flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex items-start justify-between gap-3">
+        <div>
+          <h2 id="catalog-title" class="text-lg font-extrabold text-white">Catálogo de fallos típicos</h2>
+          <p id="catalog-note" class="text-xs text-slate-400 mt-1"></p>
+        </div>
+        <button onclick="closeCatalog()" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="catalog-content" class="p-4 sm:p-5 overflow-y-auto custom-scroll grid gap-4 sm:grid-cols-2"></div>
+    </div>
+  </div>
+
   <!-- SETUP: language -> vehicle icon -> tree -->
   <div id="setup-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-xl p-4 overflow-y-auto">
     <div class="w-full max-w-2xl bg-slate-900/95 border border-slate-700 rounded-3xl shadow-2xl shadow-black/70 p-5 sm:p-8">
@@ -403,6 +427,10 @@
             <svg class="w-10 h-10 sm:w-12 sm:h-12 text-cyan-300 group-hover:text-cyan-200" aria-hidden="true"><use href="#icon-scooter"></use></svg>
             <span id="setup-veh-scooter" class="text-sm font-bold text-white">Patinete</span>
           </button>
+          <button onclick="chooseSetupVehicle('elevator')" aria-label="Ascensor" class="setup-card group p-5 sm:p-6 rounded-2xl bg-slate-800/70 hover:bg-cyan-500/10 border border-slate-700 hover:border-cyan-400/70 transition-all flex flex-col items-center justify-center gap-2 min-h-[120px]">
+            <i class="fa-solid fa-arrow-up text-4xl sm:text-5xl text-cyan-300 group-hover:text-cyan-200"></i>
+            <span id="setup-veh-elevator" class="text-sm font-bold text-white">Ascensor</span>
+          </button>
         </div>
       </section>
 
@@ -421,15 +449,19 @@
     const UI_STRINGS = {
       es: {
         appTitle: "MechTree",
-        appSubtitle: "Árbol de Diagnóstico · Coche, Moto, Bici y Patinete",
+        appSubtitle: "Árbol de Diagnóstico · Coche, Moto, Bici, Patinete y Ascensor",
         vehAll: "Todos",
         vehCar: "Coche",
         vehMoto: "Moto",
         vehBike: "Bici",
         vehScooter: "Patinete",
+        vehElevator: "Ascensor",
         btnExpand: "Expandir",
         btnCollapse: "Colapsar",
         btnCenter: "Centrar",
+        btnCatalog: "Fallos típicos",
+        catalogTitle: "Catálogo de fallos típicos",
+        catalogNote: "Síntomas y causas frecuentes. El árbol interactivo sí está traducido; esta guía de consulta está en español.",
         legRoot: "Inicio / Sistema",
         legCheck: "Síntoma / Prueba",
         legSol: "Causa / Solución",
@@ -463,19 +495,23 @@
         setupTapHint: "Toca cualquier nodo del árbol para ver sus siguientes pasos.",
         leafNodeMsg: "Has llegado al final de esta rama: esta es la causa más probable. Si no se arregla, pide cita en un taller.",
         types: { root: "INICIO", check: "DIAGNÓSTICO", solution: "SOLUCIÓN" },
-        vehicles: { all: "TODOS", car: "COCHE", moto: "MOTO", bike: "BICI", scooter: "PATINETE" }
+        vehicles: { all: "TODOS", car: "COCHE", moto: "MOTO", bike: "BICI", scooter: "PATINETE", elevator: "ASCENSOR" }
       },
       en: {
         appTitle: "MechTree",
-        appSubtitle: "Diagnostic Tree · Car, Moto, Bike & Scooter",
+        appSubtitle: "Diagnostic Tree · Car, Moto, Bike, Scooter & Elevator",
         vehAll: "All",
         vehCar: "Car",
         vehMoto: "Moto",
         vehBike: "Bike",
         vehScooter: "Scooter",
+        vehElevator: "Elevator",
         btnExpand: "Expand",
         btnCollapse: "Collapse",
         btnCenter: "Center",
+        btnCatalog: "Common faults",
+        catalogTitle: "Common faults catalogue",
+        catalogNote: "Frequent symptoms and causes. The interactive tree is translated; this quick reference is in Spanish.",
         legRoot: "Start / System",
         legCheck: "Symptom / Check",
         legSol: "Cause / Solution",
@@ -509,19 +545,23 @@
         setupTapHint: "Tap any tree node to see its next steps.",
         leafNodeMsg: "You've reached the end of this branch: this is the most likely cause. If it doesn't fix it, book a workshop.",
         types: { root: "START", check: "CHECK", solution: "SOLUTION" },
-        vehicles: { all: "ALL", car: "CAR", moto: "MOTO", bike: "BIKE", scooter: "SCOOTER" }
+        vehicles: { all: "ALL", car: "CAR", moto: "MOTO", bike: "BIKE", scooter: "SCOOTER", elevator: "ELEVATOR" }
       },
       de: {
         appTitle: "MechTree",
-        appSubtitle: "Diagnosebaum · Auto, Motorrad, Fahrrad & Roller",
+        appSubtitle: "Diagnosebaum · Auto, Motorrad, Fahrrad, Roller & Aufzug",
         vehAll: "Alle",
         vehCar: "Auto",
         vehMoto: "Motorrad",
         vehBike: "Fahrrad",
         vehScooter: "Roller",
+        vehElevator: "Aufzug",
         btnExpand: "Erweitern",
         btnCollapse: "Einklappen",
         btnCenter: "Zentrieren",
+        btnCatalog: "Typische Fehler",
+        catalogTitle: "Katalog typischer Fehler",
+        catalogNote: "Häufige Symptome und Ursachen. Der interaktive Baum ist übersetzt; diese Kurzreferenz ist auf Spanisch.",
         legRoot: "Start / System",
         legCheck: "Symptom / Prüfung",
         legSol: "Ursache / Lösung",
@@ -555,19 +595,23 @@
         setupTapHint: "Tippen Sie auf einen Knoten, um die nächsten Schritte zu sehen.",
         leafNodeMsg: "Sie sind am Ende dieses Zweigs: das ist die wahrscheinlichste Ursache. Wenn es nicht hilft, ab in die Werkstatt.",
         types: { root: "START", check: "PRÜFUNG", solution: "LÖSUNG" },
-        vehicles: { all: "ALLE", car: "AUTO", moto: "MOTORRAD", bike: "FAHRRAD", scooter: "ROLLER" }
+        vehicles: { all: "ALLE", car: "AUTO", moto: "MOTORRAD", bike: "FAHRRAD", scooter: "ROLLER", elevator: "AUFZUG" }
       },
       fr: {
         appTitle: "MechTree",
-        appSubtitle: "Arbre de Diagnostic · Auto, Moto, Vélo & Trottinette",
+        appSubtitle: "Arbre de Diagnostic · Auto, Moto, Vélo, Trottinette & Ascenseur",
         vehAll: "Tous",
         vehCar: "Voiture",
         vehMoto: "Moto",
         vehBike: "Vélo",
         vehScooter: "Trottinette",
+        vehElevator: "Ascenseur",
         btnExpand: "Développer",
         btnCollapse: "Réduire",
         btnCenter: "Centrer",
+        btnCatalog: "Pannes courantes",
+        catalogTitle: "Catalogue des pannes courantes",
+        catalogNote: "Symptômes et causes fréquents. L'arbre interactif est traduit ; ce mémo est en espagnol.",
         legRoot: "Départ / Système",
         legCheck: "Symptôme / Test",
         legSol: "Cause / Solution",
@@ -601,19 +645,23 @@
         setupTapHint: "Touchez un nœud de l'arbre pour voir les étapes suivantes.",
         leafNodeMsg: "Vous êtes en fin de branche : c'est la cause la plus probable. Si ça ne suffit pas, prenez rendez-vous au garage.",
         types: { root: "DÉPART", check: "TEST", solution: "SOLUTION" },
-        vehicles: { all: "TOUS", car: "VOITURE", moto: "MOTO", bike: "VÉLO", scooter: "TROTTINETTE" }
+        vehicles: { all: "TOUS", car: "VOITURE", moto: "MOTO", bike: "VÉLO", scooter: "TROTTINETTE", elevator: "ASCENSEUR" }
       },
       it: {
         appTitle: "MechTree",
-        appSubtitle: "Albero Diagnostico · Auto, Moto, Bici e Monopattino",
+        appSubtitle: "Albero Diagnostico · Auto, Moto, Bici, Monopattino e Ascensore",
         vehAll: "Tutti",
         vehCar: "Auto",
         vehMoto: "Moto",
         vehBike: "Bici",
         vehScooter: "Monopattino",
+        vehElevator: "Ascensore",
         btnExpand: "Espandi",
         btnCollapse: "Comprimi",
         btnCenter: "Centra",
+        btnCatalog: "Guasti tipici",
+        catalogTitle: "Catalogo dei guasti tipici",
+        catalogNote: "Sintomi e cause frequenti. L'albero interattivo è tradotto; questa guida rapida è in spagnolo.",
         legRoot: "Inizio / Sistema",
         legCheck: "Sintomo / Verifica",
         legSol: "Causa / Soluzione",
@@ -647,7 +695,7 @@
         setupTapHint: "Tocca un nodo dell'albero per vedere i passi successivi.",
         leafNodeMsg: "Sei alla fine di questo ramo: è la causa più probabile. Se non si risolve, prenota l'officina.",
         types: { root: "INIZIO", check: "VERIFICA", solution: "SOLUZIONE" },
-        vehicles: { all: "TUTTI", car: "AUTO", moto: "MOTO", bike: "BICI", scooter: "MONOPATTINO" }
+        vehicles: { all: "TUTTI", car: "AUTO", moto: "MOTO", bike: "BICI", scooter: "MONOPATTINO", elevator: "ASCENSORE" }
       }
     };
 
@@ -667,7 +715,11 @@
       { id: "coche", icon: "fa-car", labels: { es: "coche", en: "car", de: "auto", fr: "voiture", it: "auto" } },
       { id: "moto", icon: "fa-motorcycle", labels: { es: "moto", en: "motorcycle", de: "motorrad", fr: "moto", it: "moto" } },
       { id: "bici", icon: "fa-bicycle", labels: { es: "bici", en: "bike", de: "fahrrad", fr: "vélo", it: "bici" } },
-      { id: "patinete", icon: "icon-scooter", labels: { es: "patinete", en: "scooter", de: "roller", fr: "trottinette", it: "monopattino" } }
+      { id: "patinete", icon: "icon-scooter", labels: { es: "patinete", en: "scooter", de: "roller", fr: "trottinette", it: "monopattino" } },
+      { id: "ascensor", icon: "fa-arrow-up", labels: { es: "ascensor", en: "elevator", de: "aufzug", fr: "ascenseur", it: "ascensore" } },
+      { id: "ruidos", icon: "fa-volume-high", labels: { es: "ruidos y chirridos", en: "noises and squeals", de: "geräusche", fr: "bruits et grincements", it: "rumori e fischi" } },
+      { id: "vibraciones", icon: "fa-circle-exclamation", labels: { es: "vibraciones", en: "vibrations", de: "vibrationen", fr: "vibrations", it: "vibrazioni" } },
+      { id: "humo", icon: "fa-wind", labels: { es: "humo y olores", en: "smoke and smells", de: "rauch und geruch", fr: "fumée et odeurs", it: "fumo e odori" } }
     ];
 
     // =========================================================================
@@ -678,11 +730,11 @@
         level: 1,
         tools: { es: "Nada.", en: "Nothing.", de: "Nichts.", fr: "Rien.", it: "Niente." },
         steps: {
-          es: ["Mira qué tienes delante: coche, moto, bici (¿lleva batería? entonces es eléctrica) o patinete eléctrico.", "Piensa en lo que notas: no arranca, no avanza, se calienta o frena mal.", "Toca la rama que mejor describa lo que ves. Si no lo tienes claro, empieza por la de 'no arranca / no avanza'."],
-          en: ["Look at what's in front of you: car, motorcycle, bicycle (a battery means it's electric), or electric scooter.", "What do you notice: it won't start, won't move, overheats, or brakes badly?", "Tap the branch that best matches what you see. If unsure, start with 'won't start / won't move'."],
-          de: ["Sehen Sie sich das Fahrzeug an: Auto, Motorrad, Fahrrad (mit Akku = E-Bike) oder E-Roller.", "Was fällt auf: startet nicht, bewegt sich nicht, überhitzt oder bremst schlecht?", "Tippen Sie auf den passenden Zweig. Im Zweifel bei 'startet nicht / bewegt sich nicht' beginnen."],
-          fr: ["Regardez ce que vous avez : voiture, moto, vélo (avec batterie = électrique) ou trottinette électrique.", "Quel symptôme : ne démarre pas, n'avance pas, surchauffe ou freine mal ?", "Touchez la branche qui correspond le mieux. En cas de doute, commencez par « ne démarre pas / n'avance pas »."],
-          it: ["Guarda cosa hai davanti: auto, moto, bici (con batteria = elettrica) o monopattino elettrico.", "Cosa noti: non parte, non si muove, surriscalda o frena male?", "Tocca il ramo che descrive meglio ciò che vedi. Se non sai, inizia da 'non parte / non si muove'."]
+          es: ["Mira qué tienes delante: coche, moto, bici (¿lleva batería? entonces es eléctrica), patinete eléctrico o ascensor.", "Piensa en lo que notas: no arranca, no avanza, se calienta, frena mal, vibra, hace ruidos o sale humo.", "Toca la rama que mejor describa lo que ves. Si no lo tienes claro, empieza por la de 'no arranca / no avanza'."],
+          en: ["Look at what's in front of you: car, motorcycle, bicycle (a battery means it's electric), electric scooter, or elevator.", "What do you notice: it won't start, won't move, overheats, brakes badly, vibrates, makes noises, or smokes?", "Tap the branch that best matches what you see. If unsure, start with 'won't start / won't move'."],
+          de: ["Sehen Sie sich das Gerät an: Auto, Motorrad, Fahrrad (mit Akku = E-Bike), E-Roller oder Aufzug.", "Was fällt auf: startet nicht, bewegt sich nicht, überhitzt, bremst schlecht, vibriert, macht Geräusche oder raucht?", "Tippen Sie auf den passenden Zweig. Im Zweifel bei 'startet nicht / bewegt sich nicht' beginnen."],
+          fr: ["Regardez ce que vous avez : voiture, moto, vélo (avec batterie = électrique), trottinette électrique ou ascenseur.", "Quel symptôme : ne démarre pas, n'avance pas, surchauffe, freine mal, vibre, fait du bruit ou fume ?", "Touchez la branche qui correspond le mieux. En cas de doute, commencez par « ne démarre pas / n'avance pas »."],
+          it: ["Guarda cosa hai davanti: auto, moto, bici (con batteria = elettrica), monopattino elettrico o ascensore.", "Cosa noti: non parte, non si muove, surriscalda, frena male, vibra, fa rumori o emette fumo?", "Tocca il ramo che descrive meglio ciò che vedi. Se non sai, inizia da 'non parte / non si muove'."]
         }
       },
       moto_no_start: {
@@ -935,6 +987,248 @@
           it: "Non si accende nemmeno dopo la carica, o si accende ma la ruota non gira / il freno sfrega."
         }
       },
+      elevator_issue: {
+        level: 3,
+        tools: { es: "Nada; solo observar desde fuera.", en: "Nothing; observe from outside only.", de: "Nichts; nur von außen beobachten.", fr: "Rien ; observez seulement de l'extérieur.", it: "Niente; osserva solo dall'esterno." },
+        steps: {
+          es: ["Mira el display de la cabina o del cuadro de llamada: ¿está encendido?", "Pulsa una planta y escucha si hay zumbido, clic o movimiento.", "Clasifica lo que ves: no responde, se para entre plantas, queda desnivelado o hace ruidos/vibración.", "No fuerces las puertas ni abras paneles: hay electricidad y piezas en movimiento."],
+          en: ["Check the display in the car or on the landing call panel: is it lit?", "Press a floor and listen for a hum, click, or movement.", "Classify what you see: no response, stuck between floors, uneven landing, or noises/vibration.", "Don't force doors or open panels: there is live electricity and moving parts."],
+          de: ["Ist die Anzeige in der Kabine oder am Ruftaster beleuchtet?", "Drücken Sie eine Etage und hören Sie Summen, Klicken oder Bewegung.", "Ordnen Sie das Symptom ein: keine Reaktion, bleiben zwischen Etagen, unebenes Halten oder Geräusche/Vibration.", "Türen nicht aufhebeln und keine Verkleidungen öffnen: Strom und bewegliche Teile."],
+          fr: ["Regardez l'affichage dans la cabine ou sur le bouton d'appel : est-il allumé ?", "Appuyez sur un étage et écoutez un ronronnement, un clic ou un mouvement.", "Classez le symptôme : pas de réponse, arrêt entre étages, palier décalé, bruits ou vibrations.", "Ne forcez pas les portes et n'ouvrez pas de panneaux : électricité et pièces mobiles."],
+          it: ["Controlla il display in cabina o al pulsante di chiamata: è acceso?", "Premi un piano e ascolta ronzio, clic o movimento.", "Classifica il sintomo: nessuna risposta, fermo tra i piani, arresto disallineato, rumori o vibrazioni.", "Non forzare le porte né aprire pannelli: ci sono corrente e parti in movimento."]
+        },
+        yes: {
+          es: "Hay display o ruido, pero el ascensor no va a la planta pedida o se detiene de forma brusca.",
+          en: "The display or motor noise is there, but it won't go to the requested floor or stops abruptly.",
+          de: "Anzeige oder Motorengeräusch vorhanden, aber keine Fahrt zum gewünschten Stock oder abruptes Halten.",
+          fr: "L'affichage ou le bruit du moteur est là, mais la cabine ne va pas à l'étage demandé ou s'arrête brutalement.",
+          it: "Display o rumore del motore ci sono, ma non sale al piano richiesto o si ferma bruscamente."
+        },
+        no: {
+          es: "No hay luz ni display, o salta el interruptor: empieza por la alimentación.",
+          en: "No light or display, or the breaker trips: start with the power supply.",
+          de: "Kein Licht, keine Anzeige oder die Sicherung fliegt: mit der Stromversorgung beginnen.",
+          fr: "Pas de lumière ni d'affichage, ou le disjoncteur saute : commencez par l'alimentation.",
+          it: "Nessuna luce o display, o salta l'interruttore: parti dall'alimentazione."
+        }
+      },
+      elevator_power: {
+        level: 3,
+        tools: { es: "Nada. No abras el cuadro si no eres técnico.", en: "Nothing. Don't open the panel unless you're a technician.", de: "Nichts. Verkleidung nur als Fachkraft öffnen.", fr: "Rien. N'ouvrez pas le panneau si vous n'êtes pas technicien.", it: "Niente. Non aprire il pannello se non sei tecnico." },
+        steps: {
+          es: ["Mira la indicación de planta en el cuadro de llamada y en la cabina.", "Pulsa una llamada y escucha si hay zumbido del motor o clic de contactores.", "Si tienes acceso seguro al cuarto de máquinas, mira solo si el magnetotérmico está bajado: no lo rearmes más de una vez."],
+          en: ["Check the floor indicator on the call panel and inside the car.", "Press a call and listen for motor hum or contactor clicks.", "If you can safely see the machine room, check whether the breaker is down: don't reset it more than once."],
+          de: ["Stockwerksanzeige am Ruftaster und in der Kabine prüfen.", "Ruf auslösen und auf Motorsummen oder Schütz-Klicken achten.", "Bei sicherem Zugang zum Maschinenraum nur prüfen, ob der Leistungsschalter ausgelöst ist: nicht öfter als einmal zurücksetzen."],
+          fr: ["Regardez l'indicateur d'étage au bouton d'appel et dans la cabine.", "Appuyez sur un appel et écoutez le moteur ou les contacteurs.", "Si vous pouvez voir la salle des machines en sécurité, vérifiez le disjoncteur : ne le réarmez qu'une fois."],
+          it: ["Controlla l'indicatore del piano al pulsante e in cabina.", "Premi una chiamata e ascolta ronzio del motore o clic dei contattori.", "Se puoi vedere il locale macchine in sicurezza, controlla solo l'interruttore: non riarmarlo più di una volta."]
+        },
+        yes: {
+          es: "El display está encendido y se oye algo al llamar: pasa al estado del ascensor.",
+          en: "The display is lit and you hear something when calling: move on to the elevator's state.",
+          de: "Anzeige an und Geräusch beim Rufen: weiter zum Zustand des Aufzugs.",
+          fr: "L'affichage est allumé et on entend quelque chose : passez à l'état de l'ascenseur.",
+          it: "Display acceso e si sente qualcosa alla chiamata: passa allo stato dell'ascensore."
+        },
+        no: {
+          es: "Sin display y sin ruido, o el interruptor vuelve a saltar: corte de alimentación.",
+          en: "No display and no sound, or the breaker trips again: power cut.",
+          de: "Keine Anzeige, kein Geräusch oder der Schalter fliegt erneut: Stromausfall.",
+          fr: "Pas d'affichage ni de bruit, ou le disjoncteur resaute : coupure d'alimentation.",
+          it: "Nessun display né rumore, o l'interruttore salta di nuovo: interruzione di alimentazione."
+        }
+      },
+      elevator_state: {
+        level: 3,
+        tools: { es: "Nada; solo observar.", en: "Nothing; observe only.", de: "Nichts; nur beobachten.", fr: "Rien ; observez seulement.", it: "Niente; osserva soltanto." },
+        steps: {
+          es: ["¿Las puertas están abiertas y no cierran, o cerradas pero no arranca?", "¿Se ha parado entre plantas o ha hecho una parada brusca?", "Al parar, ¿queda a nivel con el suelo o desnivelado / se pasa de piso?", "¿Hay chirridos, golpes o tirones durante el trayecto?"],
+          en: ["Are the doors open and won't close, or closed but it won't move?", "Did it stop between floors or make an abrupt stop?", "At the landing, is it level with the floor or uneven / overshooting?", "Any squealing, knocking, or jerking during the ride?"],
+          de: ["Stehen die Türen offen und schließen nicht, oder geschlossen ohne Fahrt?", "Blieb er zwischen Etagen stehen oder hielt abrupt an?", "Hält er bündig mit dem Boden oder versetzt / überfährt er die Etage?", "Quietschen, Schlagen oder Rucken während der Fahrt?"],
+          fr: ["Portes ouvertes qui ne se ferment pas, ou fermées sans départ ?", "Arrêt entre étages ou arrêt brutal ?", "À l'arrêt, est-elle au niveau du sol ou décalée / dépasse-t-elle l'étage ?", "Grincements, cognements ou à-coups pendant la course ?"],
+          it: ["Porte aperte che non chiudono, oppure chiuse ma senza partenza?", "Fermo tra i piani o arresto brusco?", "All'arresto è a livello del pavimento o disallineata / supera il piano?", "Fischi, colpi o strattoni durante la corsa?"]
+        },
+        yes: {
+          es: "Elige el estado que encaja: bloqueado en planta, parado en marcha, desnivelado o con ruidos.",
+          en: "Pick the matching state: stuck at a floor, stopped mid-travel, uneven, or noisy.",
+          de: "Passenden Zustand wählen: in der Etage blockiert, unterwegs stehen geblieben, uneben oder geräuschvoll.",
+          fr: "Choisissez l'état correspondant : bloqué à l'étage, arrêt en course, décalé ou bruyant.",
+          it: "Scegli lo stato che corrisponde: bloccato al piano, fermo in corsa, disallineato o rumoroso."
+        },
+        no: {
+          es: "Ningún estado encaja: anota lo observado y llama al mantenimiento.",
+          en: "No state matches: write down what you saw and call maintenance.",
+          de: "Kein Zustand passt: Beobachtungen notieren und Wartung rufen.",
+          fr: "Aucun état ne correspond : notez vos observations et appelez la maintenance.",
+          it: "Nessuno stato corrisponde: annota le osservazioni e chiama la manutenzione."
+        }
+      },
+      elevator_blocked: {
+        level: 3,
+        tools: { es: "Un paño seco; no desmontees nada.", en: "A dry cloth; don't dismantle anything.", de: "Ein trockenes Tuch; nichts ausbauen.", fr: "Un chiffon sec ; ne démontez rien.", it: "Un panno asciutto; non smontare nulla." },
+        steps: {
+          es: ["Mira si las hojas quedan abiertas o se abren y cierran una y otra vez.", "Quita objetos del umbral y limpia suavemente la lente de la fotocélula con el paño seco.", "Pulsa cerrar y comprueba que el botón DOB (abrir puertas) de la cabina no quede hundido.", "Si cierran pero no arranca, la causa está en la serie de seguridades o en los cerrojos de piso."],
+          en: ["See whether the doors stay open or keep opening and closing.", "Remove objects from the threshold and gently wipe the photo-eye lens with the dry cloth.", "Press close and check the car's DOB (door-open) button isn't stuck down.", "If they close but it won't move, look at the safety circuit or landing door locks."],
+          de: ["Bleiben die Türen offen oder öffnen und schließen ständig?", "Gegenstände aus dem Türbereich entfernen und die Linse der Lichtschranke vorsichtig abwischen.", "Schließen drücken und prüfen, ob der DOB-Knopf (Tür öffnen) klemmt.", "Schließen sie, aber nichts passiert: Sicherheitskreis oder Stockwerk-Türverriegelung prüfen."],
+          fr: ["Les portes restent-elles ouvertes ou s'ouvrent et se ferment en boucle ?", "Retirez les objets du seuil et nettoyez doucement la lentille de la cellule avec le chiffon sec.", "Appuyez sur fermer et vérifiez que le bouton DOB (ouverture) de la cabine n'est pas bloqué.", "Si elles se ferment sans départ : circuit de sécurité ou verrous de porte d'étage."],
+          it: ["Le porte restano aperte o si aprono e chiudono in continuazione?", "Rimuovi oggetti dalla soglia e pulisci delicatamente la lente della fotocellula col panno asciutto.", "Premi chiudi e controlla che il pulsante DOB (apertura porte) in cabina non sia bloccato.", "Se chiudono ma non parte: circuito di sicurezza o serrature delle porte al piano."]
+        },
+        yes: {
+          es: "Las puertas no cierran o el botón de apertura está atascado.",
+          en: "Doors won't close or the open button is stuck.",
+          de: "Türen schließen nicht oder der Öffner klemmt.",
+          fr: "Les portes ne se ferment pas ou le bouton d'ouverture est bloqué.",
+          it: "Le porte non chiudono o il pulsante di apertura è bloccato."
+        },
+        no: {
+          es: "Las puertas cierran bien pero no arranca: seguridades o cerrojos.",
+          en: "Doors close properly but it won't move: safety circuit or locks.",
+          de: "Türen schließen, aber keine Fahrt: Sicherheitskreis oder Verriegelungen.",
+          fr: "Les portes se ferment mais pas de départ : sécurité ou verrous.",
+          it: "Le porte chiudono ma non parte: circuito di sicurezza o serrature."
+        }
+      },
+      elevator_stuck_mid: {
+        level: 3,
+        tools: { es: "Nada; solo observar el display y escuchar.", en: "Nothing; watch the display and listen.", de: "Nichts; Anzeige beobachten und lauschen.", fr: "Rien ; regardez l'affichage et écoutez.", it: "Niente; guarda il display e ascolta." },
+        steps: {
+          es: ["¿Se para siempre en el mismo punto? Eso apunta a un cerrojo o espadín que hace contacto intermitente.", "Mira si el display muestra un código de variador (sobrecorriente o sobretensión en bus DC).", "Si huele a caliente en el cuarto de máquinas, puede ser relé térmico o sobretemperatura del motor.", "Escucha si la parada es seca y repetida o si el motor se apaga solo tras unos segundos."],
+          en: ["Does it always stop at the same spot? That points to a lock or cam making intermittent contact.", "Check whether the display shows a drive code (overcurrent or DC bus overvoltage).", "A hot smell in the machine room suggests a thermal relay or motor overheating.", "Notice whether the stop is abrupt and repeated or the motor cuts out after a few seconds."],
+          de: ["Bleibt er immer an derselben Stelle? Dann ist ein Verriegelungskontakt unterbrochen.", "Zeigt das Display einen Umrichterfehler (Überstrom oder DC-Zwischenkreis-Überspannung)?", "Riecht es im Maschinenraum heiß: Thermorelais oder Motorüberhitzung möglich.", "Ist der Stopp abrupt und wiederholt oder schaltet der Motor nach Sekunden ab?"],
+          fr: ["S'arrête-t-il toujours au même endroit ? Verrou ou came à contact intermittent.", "Le display affiche-t-il un code variateur (surcourant ou surtension du bus DC) ?", "Une odeur de chaud en salle des machines évoque un relais thermique ou une surchauffe moteur.", "L'arrêt est-il sec et répété ou le moteur se coupe-t-il après quelques secondes ?"],
+          it: ["Si ferma sempre nello stesso punto? Serratura o espadino con contatto intermittente.", "Il display mostra un codice del variador (sovracorrente o sovratensione sul bus DC)?", "Odore di caldo nel locale macchine: relè termico o surriscaldamento del motore.", "L'arresto è secco e ripetuto o il motore si spegne dopo pochi secondi?"]
+        },
+        yes: {
+          es: "Siempre en el mismo punto o con código del variador: cerrojos o VFD.",
+          en: "Always at the same spot or with a drive code: locks or VFD.",
+          de: "Immer an derselben Stelle oder mit Umrichtercode: Verriegelung oder Umrichter.",
+          fr: "Toujours au même endroit ou code variateur : verrous ou VFD.",
+          it: "Sempre nello stesso punto o con codice del variador: serrature o VFD."
+        },
+        no: {
+          es: "Sin código, pero el motor está caliente: relé térmico o ventilación.",
+          en: "No code, but the motor is hot: thermal relay or ventilation.",
+          de: "Kein Code, aber der Motor ist heiß: Thermorelais oder Lüftung.",
+          fr: "Pas de code, mais moteur chaud : relais thermique ou ventilation.",
+          it: "Nessun codice, ma motore caldo: relè termico o ventilazione."
+        }
+      },
+      elevator_mislevel: {
+        level: 3,
+        tools: { es: "Nada; solo observar al parar.", en: "Nothing; observe at the stop.", de: "Nichts; beim Halten beobachten.", fr: "Rien ; observez à l'arrêt.", it: "Niente; osserva all'arresto." },
+        steps: {
+          es: ["Al parar, compara el suelo de la cabina con el de la planta: ¿queda alto o bajo?", "Si siempre falla igual en la misma planta, piensa en el encoder o en los imanes/sensores del hueco.", "Escucha si el freno chirría o patina al detenerse: zapatas desgastadas.", "Si baja lentamente con la puerta abierta, hay deslizamiento de cables o baja presión hidráulica."],
+          en: ["When it stops, compare the car floor with the landing: higher or lower?", "If it always fails at the same floor, think encoder or shaft magnets/sensors.", "Listen for brake squeal or slip on stopping: worn brake shoes.", "If it sinks slowly with doors open, cables are slipping or hydraulic pressure is low."],
+          de: ["Beim Halten Kabinenboden mit Etage vergleichen: höher oder tiefer?", "Immer gleich in derselben Etage: Encoder oder Schachtmagnete/Sensoren.", "Quietscht oder rutscht die Bremse beim Halten: abgenutzte Bremsbacken.", "Sinkt er bei offener Tür langsam: Seilschlupf oder niedriger Hydraulikdruck."],
+          fr: ["À l'arrêt, comparez le plancher de la cabine au palier : plus haut ou plus bas ?", "Toujours pareil au même étage : encodeur ou aimants/capteurs de la gaine.", "Frein qui grince ou patine à l'arrêt : sabots usés.", "Si elle descend lentement porte ouverte : glissement des câbles ou basse pression hydraulique."],
+          it: ["All'arresto confronta il pavimento della cabina con il piano: più alto o più basso?", "Sempre uguale nello stesso piano: encoder o magneti/sensori del vano.", "Freno che fischia o slitta all'arresto: ganasce usurate.", "Se scende lentamente a porte aperte: slittamento dei cavi o bassa pressione idraulica."]
+        },
+        yes: {
+          es: "Para desnivelado o se pasa de piso: posición, freno o tracción.",
+          en: "Stops uneven or overshoots: position reading, brake, or traction.",
+          de: "Unebener Halt oder Überfahren: Positionslesung, Bremse oder Zugmittel.",
+          fr: "Arrêt décalé ou dépassement : lecture de position, frein ou traction.",
+          it: "Arresto disallineato o superamento del piano: posizione, freno o trazione."
+        },
+        no: {
+          es: "Para a nivel y no baja: no hay desnivelación.",
+          en: "Stops level and doesn't sink: no mislevelling.",
+          de: "Hält bündig und sinkt nicht: keine Nivellierungsabweichung.",
+          fr: "Arrêt au niveau et pas de descente : pas de décalage.",
+          it: "Si ferma a livello e non scende: nessun disallineamento."
+        }
+      },
+      elevator_noise: {
+        level: 3,
+        tools: { es: "Nada; solo escuchar y anotar cuándo se oye.", en: "Nothing; listen and note when it happens.", de: "Nichts; zuhören und Zeitpunkt notieren.", fr: "Rien ; écoutez et notez quand le bruit apparaît.", it: "Niente; ascolta e annota quando si sente." },
+        steps: {
+          es: ["¿El chirrido aparece al desplazarse, al pasar una planta o solo al mover las puertas?", "Un chirrido metálico continuo en el hueco suele ser guías o rozaderas sin lubricar.", "Un golpe o rodadura en la puerta apunta a rodamientos de hojas o pisadera sucia.", "Una vibración o tirón en marcha puede venir de rodamientos del motor/polea o de la curva S del variador."],
+          en: ["Does the squeal happen while travelling, passing a floor, or only when doors move?", "A continuous metallic squeal in the shaft usually means dry guide shoes or rails.", "A knock or rumble at the door points to hanger rollers or a dirty door track.", "Vibration or jerking in motion can come from motor/sheave bearings or the drive's S-curve."],
+          de: ["Tritt das Quietschen während der Fahrt, beim Passieren einer Etage oder nur bei Türbewegung auf?", "Dauerhaftes metallisches Quietschen im Schacht: trockene Führungsschuhe oder Schienen.", "Schlagen oder Rollen an der Tür: defekte Türrollen oder verschmutzte Laufschiene.", "Vibration oder Rucken während der Fahrt: Motor-/Scheibenlager oder S-Kurve des Umrichters."],
+          fr: ["Le grincement survient-il en course, au passage d'un étage ou seulement aux portes ?", "Un grincement métallique continu dans la gaine : patins de guidage ou rails secs.", "Un cognement ou roulement à la porte : roulements de portes ou rail sale.", "Vibration ou à-coup en course : roulements moteur/poulie ou courbe S du variateur."],
+          it: ["Il fischio si sente in corsa, al passaggio di un piano o solo quando si muovono le porte?", "Fischio metallico continuo nel vano: pattini di guida o rotaie non lubrificate.", "Colpo o rotolamento alla porta: cuscinetti delle ante o guida sporca.", "Vibrazione o strattone in corsa: cuscinetti motore/puleggia o curva S del variatore."]
+        },
+        yes: {
+          es: "Hay chirrido, golpe o vibración: distingue si es hueco, puerta o máquina.",
+          en: "There's a squeal, knock, or vibration: tell whether it's shaft, doors, or machine.",
+          de: "Quietschen, Schlagen oder Vibrieren: Schacht, Tür oder Maschine unterscheiden.",
+          fr: "Grincement, cognement ou vibration : distinguer gaine, portes ou machine.",
+          it: "Fischio, colpo o vibrazione: distingui vano, porte o macchina."
+        },
+        no: {
+          es: "El trayecto es silencioso y suave: no hay ruido que diagnosticar.",
+          en: "The ride is quiet and smooth: no noise to diagnose.",
+          de: "Fahrt leise und gleichmäßig: kein Geräusch zu diagnostizieren.",
+          fr: "Course silencieuse et fluide : pas de bruit à diagnostiquer.",
+          it: "Corsa silenziosa e fluida: nessun rumore da diagnosticare."
+        }
+      },
+      shared_vibration: {
+        level: 1,
+        tools: { es: "Nada; una linterna ayuda.", en: "Nothing; a torch helps.", de: "Nichts; Taschenlampe hilft.", fr: "Rien ; une lampe aide.", it: "Niente; aiuta una torcia." },
+        steps: {
+          es: ["Circula despacio por un tramo liso: ¿tiembla el manillar o el volante?", "Pasa un bache o un bordillo despacio: si antes no vibraba y ahora sí, es amortiguación u horquilla.", "Frena suavemente y escucha si chirría: eso apunta a frenos.", "Mira la horquilla o los amortiguadores (aceite/humedad) y la cadena en moto o bici."],
+          en: ["Drive slowly on a smooth stretch: does the handlebar or steering wheel shake?", "Cross a bump slowly: if it didn't vibrate before and now it does, look at suspension or fork.", "Brake gently and listen for squealing: that points to brakes.", "Check the fork/shocks for oil or dampness, and the chain on a motorbike or bicycle."],
+          de: ["Langsam auf glatter Strecke fahren: Zittern Lenker oder Lenkrad?", "Langsam über eine Unebenheit: wenn es vorher nicht vibrierte, jetzt aber ja – Federung oder Gabel prüfen.", "Sanft bremsen und auf Quietschen lauschen: das deutet auf Bremsen hin.", "Gabel/Federbeine auf Öl oder Feuchtigkeit prüfen, bei Motorrad/Fahrrad auch die Kette."],
+          fr: ["Roulez lentement sur un trafic lisse : guidon ou volant tremble-t-il ?", "Franchissez un dos-d'âne lentement : si la vibration apparaît là, suspectez la suspension ou la fourche.", "Freinez doucement et écoutez un grincement : plutôt les freins.", "Vérifiez fourche/amortisseurs (huile, humidité) et chaîne sur moto ou vélo."],
+          it: ["Guida piano su un tratto liscio: manubrio o volante tremano?", "Passa una buca lentamente: se prima non vibrava e ora sì, guarda sospensioni o forcella.", "Frena dolcemente e ascolta se fischia: sono i freni.", "Controlla forcella/ammortizzatori (olio o umidità) e catena su moto o bici."]
+        },
+        yes: {
+          es: "Vibra al pasar baches o hay aceite en horquilla/amortiguadores: amortiguación.",
+          en: "It vibrates over bumps or there's oil at the fork/shocks: suspension.",
+          de: "Vibration über Unebenheiten oder Öl an Gabel/Federbeinen: Federung.",
+          fr: "Vibration sur les bosses ou huile sur la fourche/amortisseurs : suspension.",
+          it: "Vibra sulle buche o c'è olio su forcella/ammortizzatori: sospensioni."
+        },
+        no: {
+          es: "Vibra en liso, chirría al frenar o la cadena está floja: ruedas, frenos o cadena.",
+          en: "It vibrates on smooth roads, squeals when braking, or the chain is slack: wheels, brakes, or chain.",
+          de: "Vibriert auf glatter Straße, quietscht beim Bremsen oder Kette locker: Räder, Bremsen oder Kette.",
+          fr: "Vibre sur route lisse, grince au freinage ou chaîne lâche : roues, freins ou chaîne.",
+          it: "Vibra su strada liscia, fischia in frenata o catena allentata: ruote, freni o catena."
+        }
+      },
+      shared_smoke: {
+        level: 1,
+        tools: { es: "Nada; hazlo en un lugar abierto y ventilado.", en: "Nothing; do it in an open, ventilated area.", de: "Nichts; im Freien oder gut gelüftet durchführen.", fr: "Rien ; faites-le dehors ou dans un endroit aéré.", it: "Niente; fallo in un luogo aperto e ventilato." },
+        steps: {
+          es: ["Arranca en un lugar abierto y mira el escape desde atrás: vapor blanco que desaparece enseguida es normal en frío.", "Fíjate en el color: azul = aceite, negro = demasiada gasolina, blanco permanente = refrigerante.", "Huele cerca de la unión del escape sin acercar la cara: si huele a gases en el interior, hay fuga.", "Apaga y revisa la varilla del aceite: el nivel debe estar entre MIN y MAX."],
+          en: ["Start outdoors and look at the exhaust from behind: white vapour that quickly disappears is normal when cold.", "Note the colour: blue = oil, black = too much fuel, persistent white = coolant.", "Smell near the exhaust joints without putting your face close: fumes inside mean a leak.", "Stop the engine and check the dipstick: the level should be between MIN and MAX."],
+          de: ["Im Freien starten und hinten auf den Auspuff schauen: weißlicher Dampf, der schnell verschwindet, ist kalt normal.", "Farbe beachten: blau = Öl, schwarz = zu viel Kraftstoff, dauerhaft weiß = Kühlmittel.", "An den Auspuffverbindungen riechen, ohne das Gesicht nah zu bringen: Geruch innen bedeutet Leck.", "Motor aus und Ölstand mit dem Stab prüfen: zwischen MIN und MAX."],
+          fr: ["Démarrez dehors et regardez l'échappement par derrière : une vapeur blanche qui disparaît vite est normale à froid.", "Notez la couleur : bleu = huile, noir = trop de carburant, blanc persistant = liquide de refroidissement.", "Sentez près des raccords sans coller le visage : des gaz à l'intérieur signifient une fuite.", "Coupez le moteur et vérifiez la jauge : niveau entre MIN et MAX."],
+          it: ["Avvia all'aperto e guarda lo scarico da dietro: vapore bianco che sparisce subito è normale a freddo.", "Guarda il colore: blu = olio, nero = troppa benzina, bianco persistente = liquido di raffreddamento.", "Annusa vicino ai giunti senza avvicinare il viso: odore di gas dentro significa perdita.", "Spegni e controlla l'asticella: il livello deve stare tra MIN e MAX."]
+        },
+        yes: {
+          es: "Sale humo azul/negro, huele a gases dentro o el aceite baja: hay una causa que atender.",
+          en: "Blue/black smoke, fumes inside, or dropping oil level: something needs attention.",
+          de: "Blauer/schwarzer Rauch, Geruch innen oder sinkender Ölstand: Handlungsbedarf.",
+          fr: "Fumée bleue/noire, gaz à l'intérieur ou huile qui baisse : une cause à traiter.",
+          it: "Fumo blu/nero, odore di gas dentro o olio che cala: c'è una causa da controllare."
+        },
+        no: {
+          es: "Solo vapor blanco unos segundos en frío, sin olor a gases ni pérdida de aceite.",
+          en: "Only white vapour for a few seconds when cold, no fumes and no oil loss.",
+          de: "Nur kurz weißer Dampf im kalten Zustand, kein Geruch und kein Ölverlust.",
+          fr: "Seulement un peu de vapeur blanche à froid, sans gaz ni perte d'huile.",
+          it: "Solo vapore bianco per pochi secondi a freddo, senza odore di gas né calo d'olio."
+        }
+      },
+      elevator_no_power_sol: { level: 3 },
+      elevator_photo_sol: { level: 3 },
+      elevator_door_mech_sol: { level: 3 },
+      elevator_safety_sol: { level: 3 },
+      elevator_lock_loop_sol: { level: 3 },
+      elevator_vfd_sol: { level: 3 },
+      elevator_thermal_sol: { level: 3 },
+      elevator_encoder_sol: { level: 3 },
+      elevator_brake_sol: { level: 3 },
+      elevator_traction_sol: { level: 3 },
+      elevator_guides_sol: { level: 3 },
+      elevator_door_noise_sol: { level: 3 },
+      elevator_machine_sol: { level: 3 },
+      vib_suspension_sol: { level: 2 },
+      vib_wheels_chain_sol: { level: 2 },
+      smoke_exhaust_sol: { level: 3 },
+      smoke_oil_sol: { level: 2 },
       ebike_battery_sol: { level: 2 },
       bike_drivetrain_sol: { level: 2 },
       scooter_battery_sol: { level: 2 },
@@ -950,7 +1244,9 @@
       overheat_thermostat: { level: 3 },
       overheat_fan_pump: { level: 3 },
       brakes_air_fluid: { level: 3 },
-      brakes_pads_discs: { level: 3 }
+      brakes_pads_discs: { level: 3 },
+      brakes_oil_contamination_sol: { level: 3 },
+      moto_fouled_plug_sol: { level: 2 }
     };
 
     // Photo of the part discussed in each node. Shared nodes keep one photo per vehicle.
@@ -972,10 +1268,13 @@
       moto_spark_check: { file: 'spark-plug-moto.jpg', veh: 'moto' },
       moto_fuel_system: { file: 'fuel-tap-moto.jpg', veh: 'moto' },
       moto_no_spark_sol: { file: 'spark-plug.jpg', veh: 'all' },
+      moto_killswitch: { file: 'moto-killswitch.jpg', veh: 'moto' },
       moto_carburetor: { file: 'carburetor-moto.jpg', veh: 'moto' },
+      moto_injection: { file: 'moto-injection.jpg', veh: 'moto' },
       car_battery_check: { file: 'battery-car.jpg', veh: 'car' },
       car_fuel_air: { file: 'throttle-body-car.jpg', veh: 'car' },
       car_battery_alt_sol: { file: 'alternator-regulator.jpg', veh: 'car' },
+      car_starter_sol: { file: 'car-starter.jpg', veh: 'car' },
       car_fuel_pump_sol: { file: 'fuel-pump.jpg', veh: 'car' },
       car_sensors_sol: { file: 'crankshaft-sensor.jpg', veh: 'car' },
       bike_issue: { file: 'bike-chain.jpg', veh: 'bike' },
@@ -988,6 +1287,7 @@
         file: 'radiator-fan.jpg', veh: 'car',
         files: { moto: { file: 'radiator-moto.jpg', veh: 'moto' }, bike: null, scooter: null }
       },
+      overheat_thermostat: { file: 'thermostat.jpg', veh: 'all' },
       brakes_air_fluid: {
         file: 'brake-master-car.jpg', veh: 'car',
         files: {
@@ -1002,7 +1302,31 @@
           bike: { file: 'bike-brake.jpg', veh: 'bike' },
           scooter: { file: 'e-scooter.jpg', veh: 'scooter' }
         }
-      }
+      },
+      shared_vibration: {
+        file: 'moto-fork.jpg', veh: 'moto',
+        files: { car: { file: 'brake-disc.jpg', veh: 'car' }, bike: { file: 'moto-fork.jpg', veh: 'bike' }, scooter: null }
+      },
+      vib_suspension_sol: {
+        file: 'moto-fork.jpg', veh: 'moto',
+        files: { car: null, bike: { file: 'moto-fork.jpg', veh: 'bike' }, scooter: null }
+      },
+      vib_wheels_chain_sol: {
+        file: 'bike-chain.jpg', veh: 'bike',
+        files: {
+          car: { file: 'brake-disc.jpg', veh: 'car' },
+          moto: { file: 'bike-chain.jpg', veh: 'moto' },
+          scooter: { file: 'e-scooter.jpg', veh: 'scooter' }
+        }
+      },
+      shared_smoke: { file: 'exhaust-smoke.jpg', veh: 'car', files: { moto: { file: 'exhaust-smoke.jpg', veh: 'moto' } } },
+      smoke_exhaust_sol: { file: 'exhaust-smoke.jpg', veh: 'car', files: { moto: { file: 'exhaust-smoke.jpg', veh: 'moto' } } },
+      smoke_oil_sol: { file: 'oil-dipstick.jpg', veh: 'car', files: { moto: null } },
+      brakes_oil_contamination_sol: {
+        file: 'brake-disc.jpg', veh: 'car',
+        files: { moto: { file: 'brake-disc-moto.jpg', veh: 'moto' }, bike: { file: 'bike-brake.jpg', veh: 'bike' }, scooter: null }
+      },
+      moto_fouled_plug_sol: { file: 'spark-plug-moto.jpg', veh: 'moto' }
     };
 
     // Spare-part directories: {q} is replaced by the part name + vehicle + condition
@@ -1051,6 +1375,16 @@
           { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw={q}' },
           { name: 'Google', url: 'https://www.google.com/search?q={q}' }
         ]
+      },
+      elevator: {
+        new: [
+          { name: 'Google Shopping', url: 'https://www.google.com/search?tbm=shop&q={q}' },
+          { name: 'Amazon', url: 'https://www.amazon.com/s?k={q}' }
+        ],
+        used: [
+          { name: 'eBay', url: 'https://www.ebay.com/sch/i.html?_nkw={q}' },
+          { name: 'Google', url: 'https://www.google.com/search?q={q}' }
+        ]
       }
     };
 
@@ -1081,7 +1415,35 @@
       overheat_thermostat: 'termostato',
       overheat_fan_pump: 'electroventilador y bomba de agua',
       brakes_air_fluid: 'líquido de frenos',
-      brakes_pads_discs: 'pastillas y discos de freno'
+      brakes_pads_discs: 'pastillas y discos de freno',
+      brakes_oil_contamination_sol: 'discos y pastillas de freno y retenes de horquilla',
+      moto_fouled_plug_sol: 'bujía de moto',
+      elevator_issue: 'cuadro de maniobra y display de ascensor',
+      elevator_power: 'interruptor magnetotérmico y fusibles de ascensor',
+      elevator_no_power_sol: 'interruptor magnetotérmico y fusibles de ascensor',
+      elevator_state: 'cuadro de maniobra de ascensor',
+      elevator_blocked: 'fotocélula y operador de puertas de ascensor',
+      elevator_photo_sol: 'fotocélula de puertas de ascensor',
+      elevator_door_mech_sol: 'operador de puertas y final de carrera de ascensor',
+      elevator_safety_sol: 'serie de seguridades de ascensor',
+      elevator_stuck_mid: 'cerrojos de puertas de piso y variador de ascensor',
+      elevator_lock_loop_sol: 'espadín y cerrojos de ascensor',
+      elevator_vfd_sol: 'variador de frecuencia de ascensor',
+      elevator_thermal_sol: 'relé térmico de motor de ascensor',
+      elevator_mislevel: 'encoder y freno de ascensor',
+      elevator_encoder_sol: 'encoder y sensores de hueco de ascensor',
+      elevator_brake_sol: 'zapatas de freno electromecánico de ascensor',
+      elevator_traction_sol: 'cables de tracción y grupo hidráulico de ascensor',
+      elevator_noise: 'guías y rodamientos de ascensor',
+      elevator_guides_sol: 'guías y rozaderas de ascensor',
+      elevator_door_noise_sol: 'rodamientos de hojas y pisadera de ascensor',
+      elevator_machine_sol: 'rodamientos de polea y motor de ascensor',
+      shared_vibration: 'amortiguadores, horquilla y cadena',
+      vib_suspension_sol: 'horquilla y amortiguadores',
+      vib_wheels_chain_sol: 'cadena, ruedas y frenos',
+      shared_smoke: 'tubo de escape y aceite de motor',
+      smoke_exhaust_sol: 'tubo de escape y juntas',
+      smoke_oil_sol: 'aceite de motor y varilla de nivel'
     };
 
     // =========================================================================
@@ -1094,7 +1456,7 @@
         type: "root",
         vehicle: "all",
         icon: "fa-wrench",
-        tags: ["motor", "coche", "moto", "bici", "patinete", "arranque"],
+        tags: ["motor", "coche", "moto", "bici", "patinete", "ascensor", "arranque", "ruidos", "vibraciones", "humo"],
         label: {
           es: "Diagnóstico General\nVehículo",
           en: "General Vehicle\nDiagnostics",
@@ -1103,18 +1465,18 @@
           it: "Diagnosi Generale\nVeicolo"
         },
         explanation: {
-          es: "Punto de partida del árbol. Elige si el problema es de coche, moto, bicicleta (también eléctrica), patinete eléctrico o de un sistema compartido como frenos o refrigeración.",
-          en: "Starting point of the tree. Choose whether the issue is with a car, motorcycle, bicycle (including e-bikes), electric scooter, or a shared system such as brakes or cooling.",
-          de: "Startpunkt des Baums. Wählen Sie Auto, Motorrad, Fahrrad (auch E-Bike), E-Roller oder ein gemeinsames System wie Bremsen oder Kühlung.",
-          fr: "Point de départ de l'arbre. Choisissez : voiture, moto, vélo (y compris électrique), trottinette électrique ou système commun comme les freins.",
-          it: "Punto di partenza dell'albero. Scegli se il problema riguarda auto, moto, bici (anche elettrica), monopattino elettrico o un sistema comune come freni o raffreddamento."
+          es: "Punto de partida. Elige coche, moto, bicicleta, patinete eléctrico, ascensor o un síntoma compartido: frenos, temperatura, vibración/ruido o humo/escape.",
+          en: "Starting point. Choose car, motorcycle, bicycle, electric scooter, elevator, or a shared symptom: brakes, overheating, vibration/noise, or smoke/exhaust.",
+          de: "Startpunkt. Wählen Sie Auto, Motorrad, Fahrrad, E-Roller, Aufzug oder ein gemeinsames Symptom: Bremsen, Überhitzung, Vibration/Geräusch oder Rauch/Auspuff.",
+          fr: "Point de départ. Choisissez voiture, moto, vélo, trottinette électrique, ascenseur ou un symptôme commun : freins, surchauffe, vibration/bruit ou fumée/échappement.",
+          it: "Punto di partenza. Scegli auto, moto, bici, monopattino elettrico, ascensore o un sintomo comune: freni, surriscaldamento, vibrazione/rumori o fumo/scarico."
         },
         action: {
-          es: "Identifica antes el síntoma: ¿el motor no gira, gira pero no enciende, se calienta, frenan mal, la bici no avanza o el patinete no se mueve?",
-          en: "Identify the symptom first: does the engine not crank, crank without firing, overheat, brake badly, or does the bike/scooter not move?",
-          de: "Zuerst das Symptom bestimmen: Motor dreht nicht, zündet nicht, überhitzt, bremst schlecht – oder bewegen sich Fahrrad/Roller nicht?",
-          fr: "Identifiez d'abord le symptôme : moteur qui ne tourne pas, qui ne démarre pas, surchauffe, mauvais freinage, ou vélo/trottinette immobilisé ?",
-          it: "Identifica prima il sintomo: motore che non gira, che non parte, surriscalda, frena male, oppure bici/monopattino che non si muove?"
+          es: "Identifica el síntoma: ¿no arranca, no avanza, se calienta, frena mal, vibra, chirría, sale humo o el ascensor no sube?",
+          en: "Identify the symptom: won't start, won't move, overheats, brakes badly, vibrates, squeals, smokes, or the elevator won't move?",
+          de: "Symptom bestimmen: startet nicht, bewegt sich nicht, überhitzt, bremst schlecht, vibriert, quietscht, raucht oder Aufzug fährt nicht?",
+          fr: "Identifiez le symptôme : ne démarre pas, n'avance pas, surchauffe, freine mal, vibre, grince, fume ou l'ascenseur ne bouge pas ?",
+          it: "Identifica il sintomo: non parte, non si muove, surriscalda, frena male, vibra, fischia, emette fumo o l'ascensore non si muove?"
         }
       },
 
@@ -1865,7 +2227,630 @@
           fr: "Remplacez les plaquettes, graissez les colonnettes d'étrier et vérifiez l'épaisseur minimale des disques.",
           it: "Sostituisci le pastiglie, pulisci e lubrifica i perni della pinza e controlla lo spessore minimo del disco."
         }
-      }
+      },
+      {
+        id: "elevator_issue",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-arrow-up",
+        tags: ["ascensor", "ruidos", "vibraciones"],
+        label: { es: "Ascensor: Fallo o Parada", en: "Elevator: Fault or Stop", de: "Aufzug: Störung oder Stopp", fr: "Ascenseur : panne ou arrêt", it: "Ascensore: guasto o arresto" },
+        explanation: {
+          es: "Síntomas típicos: no responde a llamadas, se para entre plantas, queda desnivelado o hace chirridos y vibraciones. Primero hay que saber si llega corriente.",
+          en: "Typical symptoms: no response to calls, stopping between floors, uneven landing, squeals or vibration. First check whether power is reaching it.",
+          de: "Typische Symptome: reagiert nicht auf Rufe, bleibt zwischen Etagen, unebener Halt, Quietschen oder Vibration. Zuerst Stromversorgung prüfen.",
+          fr: "Symptômes typiques : pas de réponse aux appels, arrêt entre étages, palier décalé, grincements ou vibrations. Vérifiez d'abord l'alimentation.",
+          it: "Sintomi tipici: nessuna risposta alle chiamate, fermo tra i piani, arresto disallineato, fischi o vibrazioni. Prima verifica se arriva corrente."
+        },
+        action: {
+          es: "Observa el display y escucha desde fuera; no fuerces las puertas ni abras paneles.",
+          en: "Watch the display and listen from outside; don't force doors or open panels.",
+          de: "Anzeige beobachten und von außen lauschen; keine Türen aufhebeln oder Verkleidungen öffnen.",
+          fr: "Regardez l'affichage et écoutez de l'extérieur ; ne forcez pas les portes et n'ouvrez pas de panneaux.",
+          it: "Guarda il display e ascolta dall'esterno; non forzare le porte né aprire pannelli."
+        }
+      },
+      {
+        id: "elevator_power",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-bolt",
+        tags: ["ascensor", "encendido"],
+        label: { es: "¿Hay Corriente y Display?", en: "Is There Power and Display?", de: "Strom und Anzeige vorhanden?", fr: "Courant et affichage présents ?", it: "Ci sono corrente e display?" },
+        explanation: {
+          es: "Sin display o sin zumbido, el corte puede venir del magnetotérmico, un fusible de maniobra o una fase invertida.",
+          en: "With no display or hum, the cut may come from the breaker, a control fuse, or a reversed phase.",
+          de: "Ohne Anzeige oder Summen liegt es am Leistungsschalter, einer Steuerungssicherung oder einer vertauschten Phase.",
+          fr: "Sans affichage ni ronronnement : disjoncteur, fusible de commande ou phase inversée.",
+          it: "Senza display né ronzio: interruttore, fusibile di comando o fase invertita."
+        },
+        action: {
+          es: "Mira el display de llamada y el cuarto de máquinas solo si hay acceso seguro; rearma una sola vez.",
+          en: "Check the call display and the machine room only if safely accessible; reset the breaker once.",
+          de: "Ruftaster und Maschinenraum nur bei sicherem Zugang prüfen; Schalter einmal zurücksetzen.",
+          fr: "Vérifiez le bouton d'appel et la salle des machines seulement en sécurité ; réarmez une fois.",
+          it: "Controlla il pulsante di chiamata e il locale macchine solo se accessibile in sicurezza; riarma una volta."
+        }
+      },
+      {
+        id: "elevator_no_power_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-bolt",
+        tags: ["ascensor", "encendido"],
+        label: { es: "Corte de Alimentación Principal", en: "Main Power Cut", de: "Hauptstromausfall", fr: "Coupure d'alimentation principale", it: "Interruzione principale di alimentazione" },
+        explanation: {
+          es: "El diferencial o magnetotérmico ha saltado, falta una fase o un fusible de maniobra está fundido. Si vuelve a saltar, hay cortocircuito.",
+          en: "The breaker tripped, a phase is missing, or a control fuse blew. If it trips again, there is a short circuit.",
+          de: "Leistungsschalter ausgelöst, Phase fehlt oder Steuersicherung defekt. Springt er erneut, liegt ein Kurzschluss vor.",
+          fr: "Disjoncteur déclenché, phase manquante ou fusible de commande grillé. S'il resaute : court-circuit.",
+          it: "Interruttore scattato, fase mancante o fusibile di comando bruciato. Se salta di nuovo: cortocircuito."
+        },
+        action: {
+          es: "Rearma una vez y llama al técnico si vuelve a caer; nunca puentes las protecciones ni abras el cuadro.",
+          en: "Reset once and call the technician if it trips again; never bypass protections or open the panel.",
+          de: "Einmal zurücksetzen und bei erneutem Auslösen den Techniker rufen; keine Schutzvorrichtungen überbrücken.",
+          fr: "Réarmez une fois et appelez le technicien si cela resaute ; ne contournez jamais les protections.",
+          it: "Riarmi una volta e chiama il tecnico se salta di nuovo; non ponticellare le protezioni né aprire il quadro."
+        }
+      },
+      {
+        id: "elevator_state",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-arrow-up",
+        tags: ["ascensor"],
+        label: { es: "¿En Qué Estado Está?", en: "What State Is It In?", de: "In welchem Zustand?", fr: "Dans quel état est-il ?", it: "In che stato si trova?" },
+        explanation: {
+          es: "Con corriente, clasifica el síntoma: bloqueado en planta, parado en marcha, desnivelado o con ruidos y vibraciones.",
+          en: "With power present, classify the symptom: stuck at a floor, stopped mid-travel, uneven, or noisy/vibrating.",
+          de: "Bei vorhandenem Strom Symptom einordnen: in der Etage blockiert, unterwegs stehen geblieben, uneben oder geräuschvoll.",
+          fr: "Avec courant, classez le symptôme : bloqué à l'étage, arrêt en course, décalé ou bruyant.",
+          it: "Con corrente, classifica il sintomo: bloccato al piano, fermo in corsa, disallineato o rumoroso."
+        },
+        action: {
+          es: "Elige la rama que describa lo que viste y oíste.",
+          en: "Pick the branch that matches what you saw and heard.",
+          de: "Wählen Sie den Zweig, der Ihrer Beobachtung entspricht.",
+          fr: "Choisissez la branche qui correspond à ce que vous avez vu et entendu.",
+          it: "Scegli il ramo che corrisponde a ciò che hai visto e sentito."
+        }
+      },
+      {
+        id: "elevator_blocked",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-door-open",
+        tags: ["ascensor", "ruidos"],
+        label: { es: "A) Bloqueado en Planta", en: "A) Stuck at a Floor", de: "A) In der Etage blockiert", fr: "A) Bloqué à l'étage", it: "A) Bloccato al piano" },
+        explanation: {
+          es: "Puertas que no cierran o cabina cerrada que no arranca: suele ser fotocélula, operador o serie de seguridades abierta.",
+          en: "Doors that won't close or a closed car that won't move: usually photo-eye, door operator, or an open safety circuit.",
+          de: "Türen schließen nicht oder geschlossene Kabine fährt nicht: Lichtschranke, Türantrieb oder offener Sicherheitskreis.",
+          fr: "Portes qui ne se ferment pas ou cabine fermée sans départ : cellule, opérateur ou circuit de sécurité ouvert.",
+          it: "Porte che non chiudono o cabina chiusa che non parte: fotocellula, operatore o circuito di sicurezza aperto."
+        },
+        action: {
+          es: "Mira las hojas, el botón DOB y el umbral; si cierran pero no arranca, revisa cerrojos y stop de foso.",
+          en: "Check the leaves, DOB button, and threshold; if they close but it won't move, check locks and pit stop.",
+          de: "Türflügel, DOB-Taster und Schwelle prüfen; schließen sie ohne Fahrt: Verriegelungen und Gruben-Stop.",
+          fr: "Regardez les vantaux, le bouton DOB et le seuil ; si elles se ferment sans départ : verrous et arrêt de fosse.",
+          it: "Controlla le ante, il pulsante DOB e la soglia; se chiudono ma non partono: serrature e stop di fossa."
+        }
+      },
+      {
+        id: "elevator_photo_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-eye",
+        tags: ["ascensor"],
+        label: { es: "Fotocélula o Botón DOB", en: "Photo-eye or DOB Button", de: "Lichtschranke oder DOB-Taster", fr: "Cellule ou bouton DOB", it: "Fotocellula o pulsante DOB" },
+        explanation: {
+          es: "La cortina fotoeléctrica sucia o el botón de abrir atascado hacen que las puertas vuelvan a abrirse: no hay arranque.",
+          en: "A dirty photo curtain or stuck open button makes the doors reopen, so the car won't start.",
+          de: "Verschmutzte Lichtschranke oder klemmender Öffnungstaster lassen die Tür wieder aufgehen: keine Fahrt.",
+          fr: "Une cellule sale ou un bouton d'ouverture bloqué font rouvrir les portes : pas de départ.",
+          it: "Fotocellula sporca o pulsante di apertura bloccato fanno riaprire le porte: nessuna partenza."
+        },
+        action: {
+          es: "Limpia la lente con un paño seco, retira objetos del umbral y libera el botón; si sigue, avisa a mantenimiento.",
+          en: "Wipe the lens with a dry cloth, clear the threshold, and free the button; if it persists, call maintenance.",
+          de: "Linse mit trockenem Tuch reinigen, Schwelle freiräumen und Taster lösen; bleibt es, Wartung rufen.",
+          fr: "Nettoyez la lentille avec un chiffon sec, dégagez le seuil et libérez le bouton ; sinon, appelez la maintenance.",
+          it: "Pulisci la lente col panno asciutto, libera la soglia e il pulsante; se persiste, chiama la manutenzione."
+        }
+      },
+      {
+        id: "elevator_door_mech_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-door-open",
+        tags: ["ascensor", "ruidos"],
+        label: { es: "Operador o Final de Carrera", en: "Door Operator or Limit Switch", de: "Türantrieb oder Endschalter", fr: "Opérateur ou fin de course", it: "Operatore o fine corsa" },
+        explanation: {
+          es: "Rodamientos, correa o final de carrera de cierre desgastados: las hojas se abren y cierran o no llegan a cerrar.",
+          en: "Worn rollers, belt, or close limit switch: the leaves keep opening and closing or never fully close.",
+          de: "Verschleiß an Rollen, Riemen oder Schließ-Endschalter: Türen öffnen und schließen oder schließen nicht ganz.",
+          fr: "Roulements, courroie ou fin de course de fermeture usés : les vantaux s'ouvrent et se ferment sans fin.",
+          it: "Cuscinetti, cinghia o fine corsa di chiusura usurati: le ante si aprono e chiudono o non chiudono."
+        },
+        action: {
+          es: "No cierres a mano; el técnico ajusta el operador y sustituye el final de carrera.",
+          en: "Don't force them shut; the technician adjusts the operator and replaces the limit switch.",
+          de: "Nicht von Hand zuschieben; der Techniker justiert den Antrieb und tauscht den Endschalter.",
+          fr: "Ne fermez pas à la main ; le technicien règle l'opérateur et remplace le fin de course.",
+          it: "Non chiudere a mano; il tecnico regola l'operatore e sostituisce il fine corsa."
+        }
+      },
+      {
+        id: "elevator_safety_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-shield-halved",
+        tags: ["ascensor"],
+        label: { es: "Serie de Seguridades Abierta", en: "Open Safety Circuit", de: "Offener Sicherheitskreis", fr: "Circuit de sécurité ouvert", it: "Circuito di sicurezza aperto" },
+        explanation: {
+          es: "Un stop de foso, limitador o acuñamiento, o un cerrojo de piso sin contacto impide el arranque aunque las puertas cierren.",
+          en: "A pit stop, governor, safety gear contact, or landing lock with no continuity prevents movement even with doors closed.",
+          de: "Gruben-Stop, Geschwindigkeitsbegrenzer oder Stockwerkverriegelung ohne Kontakt verhindern die Fahrt.",
+          fr: "Arrêt de fosse, limiteur ou verrou d'étage sans continuité empêche le départ malgré les portes fermées.",
+          it: "Stop di fossa, limitatore o serratura al piano senza continuità impediscono la partenza anche a porte chiuse."
+        },
+        action: {
+          es: "No anules seguridades; el técnico mide la serie con el esquema y localiza el contacto abierto.",
+          en: "Never bypass safety devices; the technician measures the circuit and finds the open contact.",
+          de: "Keine Sicherheitseinrichtungen überbrücken; der Techniker misst den Kreis und findet den offenen Kontakt.",
+          fr: "Ne court-circuitez jamais les sécurités ; le technicien mesure le circuit et trouve le contact ouvert.",
+          it: "Non bypassare le sicurezze; il tecnico misura il circuito e trova il contatto aperto."
+        }
+      },
+      {
+        id: "elevator_stuck_mid",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-hand",
+        tags: ["ascensor"],
+        label: { es: "B) Parada en Marcha", en: "B) Stopped Mid-Travel", de: "B) Unterwegs stehen geblieben", fr: "B) Arrêt en course", it: "B) Fermo in corsa" },
+        explanation: {
+          es: "La cabina se detiene de golpe entre plantas: contacto intermitente de cerrojos, protección del variador o relé térmico del motor.",
+          en: "The car stops abruptly between floors: intermittent door-lock contact, drive protection, or motor thermal relay.",
+          de: "Plötzlicher Stopp zwischen Etagen: unterbrochener Verriegelungskontakt, Umrichterschutz oder Thermorelais.",
+          fr: "Arrêt brutal entre étages : contact de verrou intermittent, protection du variateur ou relais thermique.",
+          it: "Arresto brusco tra i piani: contatto serrature intermittente, protezione del variatore o relè termico."
+        },
+        action: {
+          es: "Anota la planta y si el display muestra código; no vuelvas a arrancar hasta revisarlo.",
+          en: "Note the floor and any display code; don't restart until it's been checked.",
+          de: "Etage und Displaycode notieren; erst nach Prüfung wieder in Betrieb nehmen.",
+          fr: "Notez l'étage et un éventuel code ; ne redémarrez pas avant vérification.",
+          it: "Annota il piano e un eventuale codice; non riavviare prima del controllo."
+        }
+      },
+      {
+        id: "elevator_lock_loop_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-unlock",
+        tags: ["ascensor"],
+        label: { es: "Cerrojo o Espadín Intermitente", en: "Intermittent Lock or Cam", de: "Verriegelung mit Wackelkontakt", fr: "Verrou ou came intermittent", it: "Serratura o espadino intermittente" },
+        explanation: {
+          es: "El espadín o la leva de un cerrojo de piso hace contacto solo a veces: la serie se abre en marcha y para la cabina.",
+          en: "A landing lock cam makes contact only sometimes: the safety circuit opens mid-travel and stops the car.",
+          de: "Ein Stockwerk-Verriegelungsnocken kontaktiert nur zeitweise: Der Sicherheitskreis unterbricht die Fahrt.",
+          fr: "Une came de verrou d'étage ne contacte que par moments : le circuit s'ouvre en course et arrête la cabine.",
+          it: "La camma di una serratura al piano fa contatto a intermittenza: il circuito si apre in corsa e ferma la cabina."
+        },
+        action: {
+          es: "El técnico limpia y ajusta cerrojos y levas; no los manipules desde la cabina.",
+          en: "The technician cleans and adjusts locks and cams; don't handle them from the car.",
+          de: "Der Techniker reinigt und justiert Verriegelungen; nicht von der Kabine aus manipulieren.",
+          fr: "Le technicien nettoie et règle verrous et cames ; ne manipulez rien depuis la cabine.",
+          it: "Il tecnico pulisce e regola serrature e camme; non manipolarle dalla cabina."
+        }
+      },
+      {
+        id: "elevator_vfd_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-microchip",
+        tags: ["ascensor", "encendido"],
+        label: { es: "Variador: Sobrecorriente o Bus DC", en: "Drive: Overcurrent or DC Bus", de: "Umrichter: Überstrom oder DC-Bus", fr: "Variateur : surcourant ou bus DC", it: "Variatore: sovracorrente o bus DC" },
+        explanation: {
+          es: "El variador de frecuencia corta la marcha por sobrecorriente o sobretensión en el bus DC y deja un código en el display.",
+          en: "The variable-frequency drive cuts motion on overcurrent or DC bus overvoltage and leaves a display code.",
+          de: "Der Umrichter stoppt bei Überstrom oder DC-Zwischenkreis-Überspannung und zeigt einen Fehlercode an.",
+          fr: "Le variateur coupe la course sur surcourant ou surtension du bus DC et affiche un code.",
+          it: "Il variatore interrompe la corsa per sovracorrente o sovratensione sul bus DC e mostra un codice."
+        },
+        action: {
+          es: "Anota el código y deja que el técnico revise el variador, la regeneración y la alimentación.",
+          en: "Write down the code and let the technician check the drive, regeneration, and supply.",
+          de: "Code notieren; Techniker prüft Umrichter, Rückspeisung und Stromversorgung.",
+          fr: "Notez le code ; le technicien vérifiera le variateur, la récupération et l'alimentation.",
+          it: "Annota il codice e lascia che il tecnico controlli variatore, rigenerazione e alimentazione."
+        }
+      },
+      {
+        id: "elevator_thermal_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-temperature-high",
+        tags: ["ascensor", "motor"],
+        label: { es: "Relé Térmico o Motor Caliente", en: "Thermal Relay or Hot Motor", de: "Thermorelais oder heißer Motor", fr: "Relais thermique ou moteur chaud", it: "Relè termico o motore caldo" },
+        explanation: {
+          es: "Motor muy caliente, ventilación obstruida o relé térmico disparado: se apaga solo tras unos segundos y huele a caliente.",
+          en: "Hot motor, blocked ventilation, or tripped thermal relay: it cuts out after seconds and smells hot.",
+          de: "Heißer Motor, blockierte Lüftung oder ausgelöstes Thermorelais: Abschaltung nach Sekunden und Geruch nach heiß.",
+          fr: "Moteur chaud, ventilation obstruée ou relais thermique déclenché : coupure après quelques secondes.",
+          it: "Motore caldo, ventilazione ostruita o relè termico scattato: si spegne dopo pochi secondi."
+        },
+        action: {
+          es: "Deja enfriar, no rearmes en caliente y pide revisión del motor y su ventilación.",
+          en: "Let it cool, don't reset while hot, and have the motor and ventilation checked.",
+          de: "Abkühlen lassen, nicht im heißen Zustand zurücksetzen, Motor und Lüftung prüfen lassen.",
+          fr: "Laissez refroidir, ne réarmez pas à chaud et faites vérifier moteur et ventilation.",
+          it: "Lascia raffreddare, non riarmare a caldo e fai controllare motore e ventilazione."
+        }
+      },
+      {
+        id: "elevator_mislevel",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-arrow-up",
+        tags: ["ascensor"],
+        label: { es: "C) Desnivelación o Exceso de Piso", en: "C) Uneven Landing or Overshoot", de: "C) Unebener Halt oder Überfahren", fr: "C) Palier décalé ou dépassement", it: "C) Arresto disallineato o superamento" },
+        explanation: {
+          es: "La cabina para alta o baja, o se pasa de piso: falla la lectura de posición, el freno o la tracción.",
+          en: "The car stops high, low, or past the floor: position reading, brake, or traction is at fault.",
+          de: "Die Kabine hält zu hoch, zu tief oder überfährt: Positionserfassung, Bremse oder Zugmittel.",
+          fr: "La cabine s'arrête trop haut, trop bas ou dépasse : lecture de position, frein ou traction.",
+          it: "La cabina si ferma alta, bassa o supera il piano: posizione, freno o trazione."
+        },
+        action: {
+          es: "Compara el suelo de la cabina con el palier y anota si siempre ocurre en el mismo piso.",
+          en: "Compare the car floor with the landing and note whether it always happens on the same floor.",
+          de: "Kabinenboden mit Etage vergleichen und notieren, ob es immer in derselben Etage passiert.",
+          fr: "Comparez le plancher de la cabine au palier et notez si cela arrive toujours au même étage.",
+          it: "Confronta il pavimento della cabina con il piano e annota se accade sempre nello stesso piano."
+        }
+      },
+      {
+        id: "elevator_encoder_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-gears",
+        tags: ["ascensor"],
+        label: { es: "Encoder o Imanes del Hueco", en: "Encoder or Shaft Magnets", de: "Encoder oder Schachtmagnete", fr: "Encodeur ou aimants de gaine", it: "Encoder o magneti del vano" },
+        explanation: {
+          es: "Un encoder sucio o imanes/sensores desplazados dan una posición errónea y el ascensor se pasa o queda desnivelado.",
+          en: "A dirty encoder or shifted magnets/sensors give a wrong position, so it overshoots or stops unevenly.",
+          de: "Verschmutzter Encoder oder verschobene Magnete/Sensoren ergeben eine falsche Position und unebenes Halten.",
+          fr: "Un encodeur sale ou des aimants/capteurs déplacés donnent une mauvaise position : dépassement ou décalage.",
+          it: "Encoder sporco o magneti/sensori spostati danno una posizione errata: superamento del piano o disallineamento."
+        },
+        action: {
+          es: "Solo el técnico puede recalibrar el encoder y realinear los imanes del hueco.",
+          en: "Only the technician can recalibrate the encoder and realign the shaft magnets.",
+          de: "Nur der Techniker kann den Encoder kalibrieren und die Schachtmagnete ausrichten.",
+          fr: "Seul le technicien peut recalibrer l'encodeur et réaligner les aimants.",
+          it: "Solo il tecnico può ricalibrare l'encoder e riallineare i magneti del vano."
+        }
+      },
+      {
+        id: "elevator_brake_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-compact-disc",
+        tags: ["ascensor", "frenos"],
+        label: { es: "Zapatas del Freno Desgastadas", en: "Worn Brake Shoes", de: "Abgenutzte Bremsbacken", fr: "Sabots de frein usés", it: "Ganasce del freno usurate" },
+        explanation: {
+          es: "El freno electromecánico no retiene: chirría o patina al parar y la cabina queda desnivelada.",
+          en: "The electromechanical brake doesn't hold: it squeals or slips at the stop and the car ends up uneven.",
+          de: "Die elektromechanische Bremse hält nicht: Quietschen oder Rutschen beim Halten, Kabine uneben.",
+          fr: "Le frein électromécanique ne retient pas : grincement ou patinage à l'arrêt, cabine décalée.",
+          it: "Il freno elettromeccanico non trattiene: fischia o slitta all'arresto e la cabina resta disallineata."
+        },
+        action: {
+          es: "No viajes si el freno patina; el técnico ajusta o sustituye las zapatas.",
+          en: "Don't ride if the brake slips; the technician adjusts or replaces the shoes.",
+          de: "Nicht fahren, wenn die Bremse rutscht; der Techniker justiert oder tauscht die Backen.",
+          fr: "Ne montez pas si le frein patine ; le technicien règle ou remplace les sabots.",
+          it: "Non salire se il freno slitta; il tecnico regola o sostituisce le ganasce."
+        }
+      },
+      {
+        id: "elevator_traction_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-arrows-rotate",
+        tags: ["ascensor"],
+        label: { es: "Cables o Grupo Hidráulico", en: "Ropes or Hydraulic Unit", de: "Seile oder Hydraulikaggregat", fr: "Câbles ou groupe hydraulique", it: "Cavi o gruppo idraulico" },
+        explanation: {
+          es: "Deslizamiento de cables sobre la polea o baja presión hidráulica: la cabina baja lentamente o no nivela.",
+          en: "Ropes slipping on the sheave or low hydraulic pressure: the car sinks slowly or fails to level.",
+          de: "Seilschlupf auf der Scheibe oder niedriger Hydraulikdruck: Kabine sinkt langsam oder nivelliert nicht.",
+          fr: "Glissement des câbles sur la poulie ou basse pression hydraulique : la cabine descend ou ne se nivelle pas.",
+          it: "Slittamento dei cavi sulla puleggia o bassa pressione idraulica: la cabina scende o non si livella."
+        },
+        action: {
+          es: "El técnico revisa tensión de cables, tracción y presión; no uses el ascensor hasta entonces.",
+          en: "The technician checks rope tension, traction, and pressure; don't use the elevator until then.",
+          de: "Der Techniker prüft Seilspannung, Zugkraft und Druck; bis dahin nicht benutzen.",
+          fr: "Le technicien vérifie tension des câbles, traction et pression ; ne l'utilisez pas avant.",
+          it: "Il tecnico controlla tensione dei cavi, trazione e pressione; non usare l'ascensore fino ad allora."
+        }
+      },
+      {
+        id: "elevator_noise",
+        type: "check",
+        vehicle: "elevator",
+        icon: "fa-volume-high",
+        tags: ["ascensor", "ruidos", "vibraciones"],
+        label: { es: "D) Ruidos y Vibraciones", en: "D) Noises and Vibrations", de: "D) Geräusche und Vibrationen", fr: "D) Bruits et vibrations", it: "D) Rumori e vibrazioni" },
+        explanation: {
+          es: "Chirrido en las guías, golpe en las puertas o vibración de la máquina: cada sitio apunta a una causa distinta.",
+          en: "Squealing in the shaft, knocking at the doors, or machine vibration: each location points to a different cause.",
+          de: "Quietschen im Schacht, Schlagen an der Tür oder Maschinenvibration: jeweils eine andere Ursache.",
+          fr: "Grincement dans la gaine, cognement aux portes ou vibration de la machine : chaque endroit indique une cause.",
+          it: "Fischio nel vano, colpo alle porte o vibrazione della macchina: ogni punto indica una causa diversa."
+        },
+        action: {
+          es: "Anota cuándo se oye: en marcha, al pasar una planta o al abrir puertas.",
+          en: "Note when it happens: in motion, passing a floor, or when doors open.",
+          de: "Notieren, wann es auftritt: in Fahrt, beim Passieren einer Etage oder beim Öffnen der Tür.",
+          fr: "Notez quand le bruit apparaît : en course, au passage d'un étage ou à l'ouverture des portes.",
+          it: "Annota quando si sente: in corsa, al passaggio di un piano o all'apertura delle porte."
+        }
+      },
+      {
+        id: "elevator_guides_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-oil-can",
+        tags: ["ascensor", "ruidos", "vibraciones"],
+        label: { es: "Guías o Rozaderas Secas", en: "Dry Guides or Guide Shoes", de: "Trockene Führungen oder Schuhe", fr: "Rails ou patins secs", it: "Guide o pattini asciutti" },
+        explanation: {
+          es: "Chirrido metálico continuo en el hueco: guías sin lubricar, rozaderas desgastadas o contrapeso que roza.",
+          en: "Continuous metallic squeal in the shaft: dry rails, worn guide shoes, or a rubbing counterweight.",
+          de: "Dauerhaftes metallisches Quietschen im Schacht: trockene Schienen, abgenutzte Führungsschuhe oder reibendes Gegengewicht.",
+          fr: "Grincement métallique continu dans la gaine : rails secs, patins usés ou contrepoids qui frotte.",
+          it: "Fischio metallico continuo nel vano: rotaie non lubrificate, pattini usurati o contrappeso che sfrega."
+        },
+        action: {
+          es: "El mantenimiento limpia y lubrica guías y cambia rozaderas; no engrases desde la cabina.",
+          en: "Maintenance cleans and lubricates the rails and replaces guide shoes; don't grease from the car.",
+          de: "Wartung reinigt und schmiert Schienen und tauscht Führungsschuhe; nicht von der Kabine aus schmieren.",
+          fr: "La maintenance nettoie et lubrifie les rails et change les patins ; ne graissez pas depuis la cabine.",
+          it: "La manutenzione pulisce e lubrifica le rotaie e sostituisce i pattini; non ungere dalla cabina."
+        }
+      },
+      {
+        id: "elevator_door_noise_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-door-open",
+        tags: ["ascensor", "ruidos"],
+        label: { es: "Rodamientos de Hoja o Pisadera", en: "Door Rollers or Track", de: "Türrollen oder Laufschiene", fr: "Roulements de porte ou rail", it: "Cuscinetti delle ante o guida" },
+        explanation: {
+          es: "Golpe o rodadura al abrir y cerrar: rodamientos de las hojas dañados o pisadera sucia con objetos.",
+          en: "Knocking or rumbling as doors move: damaged hanger rollers or a dirty track with objects in it.",
+          de: "Schlagen oder Rollen beim Türlauf: defekte Türrollen oder verschmutzte Laufschiene mit Gegenständen.",
+          fr: "Cognement ou roulement au mouvement des portes : roulements endommagés ou rail sale.",
+          it: "Colpo o rotolamento durante il movimento: cuscinetti delle ante danneggiati o guida sporca."
+        },
+        action: {
+          es: "Retira objetos de la pisadera y avisa si el golpe continúa; el técnico cambia los rodamientos.",
+          en: "Clear the track and report it if the knocking continues; the technician replaces the rollers.",
+          de: "Laufschiene freiräumen und bei anhaltendem Schlagen melden; der Techniker tauscht die Rollen.",
+          fr: "Dégagez le rail et signalez si le cognement continue ; le technicien change les roulements.",
+          it: "Libera la guida e segnala se il colpo continua; il tecnico sostituisce i cuscinetti."
+        }
+      },
+      {
+        id: "elevator_machine_sol",
+        type: "solution",
+        vehicle: "elevator",
+        icon: "fa-gears",
+        tags: ["ascensor", "vibraciones", "ruidos"],
+        label: { es: "Rodamientos o Curva del Variador", en: "Bearings or Drive Ramp", de: "Lager oder Umrichterrampe", fr: "Roulements ou rampe du variateur", it: "Cuscinetti o curva del variatore" },
+        explanation: {
+          es: "Vibración o tirón en marcha: rodamientos de motor/polea gastados o aceleración mal ajustada en el variador.",
+          en: "Vibration or jerking in motion: worn motor/sheave bearings or poorly tuned drive acceleration.",
+          de: "Vibration oder Rucken in Fahrt: verschlissene Motor-/Scheibenlager oder falsch eingestellte Umrichterrampe.",
+          fr: "Vibration ou à-coup en course : roulements moteur/poulie usés ou accélération mal réglée.",
+          it: "Vibrazione o strattone in corsa: cuscinetti motore/puleggia usurati o accelerazione mal regolata."
+        },
+        action: {
+          es: "El técnico revisa rodamientos y ajusta la curva de aceleración y desaceleración.",
+          en: "The technician checks bearings and tunes the acceleration/deceleration ramp.",
+          de: "Der Techniker prüft Lager und stellt die Beschleunigungs-/Verzögerungsrampe ein.",
+          fr: "Le technicien vérifie les roulements et règle la rampe d'accélération/décélération.",
+          it: "Il tecnico controlla i cuscinetti e regola la curva di accelerazione/decelerazione."
+        }
+      },
+      {
+        id: "shared_vibration",
+        type: "check",
+        vehicle: "all",
+        vehicles: ["car", "moto", "bike", "scooter"],
+        icon: "fa-volume-high",
+        tags: ["ruidos", "vibraciones", "motor"],
+        label: { es: "Vibra, Chirría o Golpea", en: "Vibrates, Squeals or Knocks", de: "Vibriert, quietscht oder schlägt", fr: "Vibre, grince ou cogne", it: "Vibra, fischia o bussa" },
+        explanation: {
+          es: "En moto o bici, una vibración nueva suele venir de amortiguación u horquilla; también de ruedas, frenos o cadena.",
+          en: "On a motorbike or bicycle, a new vibration usually comes from suspension or fork; also wheels, brakes, or chain.",
+          de: "Bei Motorrad oder Fahrrad kommt eine neue Vibration meist von Federung oder Gabel, aber auch von Rädern, Bremsen oder Kette.",
+          fr: "Sur moto ou vélo, une nouvelle vibration vient souvent de la suspension ou fourche, mais aussi des roues, freins ou chaîne.",
+          it: "Su moto o bici una nuova vibrazione viene spesso da sospensioni o forcella, ma anche da ruote, freni o catena."
+        },
+        action: {
+          es: "Prueba en tramo liso y con baches; frena suavemente y mira si hay aceite en la horquilla.",
+          en: "Try a smooth road and a bumpy one; brake gently and look for oil on the fork.",
+          de: "Auf glatter und unebener Strecke testen; sanft bremsen und Gabel auf Öl prüfen.",
+          fr: "Essayez sur route lisse et bosselée ; freinez doucement et cherchez de l'huile sur la fourche.",
+          it: "Prova su tratto liscio e con buche; frena dolcemente e controlla l'olio sulla forcella."
+        }
+      },
+      {
+        id: "vib_suspension_sol",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto", "bike", "scooter"],
+        icon: "fa-wrench",
+        tags: ["vibraciones", "frenos"],
+        label: { es: "Amortiguación u Horquilla", en: "Suspension or Fork", de: "Federung oder Gabel", fr: "Suspension ou fourche", it: "Sospensioni o forcella" },
+        explanation: {
+          es: "Retenes de horquilla con fugas o amortiguadores golpeados/mal regulados: vibra y salta en los baches. El aceite puede caer al disco.",
+          en: "Leaking fork seals or knocked/out-of-adjustment shocks: it vibrates and bounces over bumps. Oil can reach the brake disc.",
+          de: "Undichte Gabeldichtringe oder angeschlagene Federbeine: Vibration und Springen über Unebenheiten; Öl kann auf die Scheibe gelangen.",
+          fr: "Joints de fourche qui fuient ou amortisseurs abîmés : vibration et rebond sur les bosses ; l'huile peut toucher le disque.",
+          it: "Paraolio della forcella che perde o ammortizzatori mal regolati: vibra e salta sulle buche; l'olio può arrivare al disco."
+        },
+        action: {
+          es: "Si hay aceite en la horquilla, limpia el disco antes de frenar y cambia retenes y aceite en el taller.",
+          en: "If the fork is oily, clean the disc before braking and have seals and oil replaced at a workshop.",
+          de: "Bei Öl an der Gabel Scheibe vor dem Bremsen reinigen und Dichtringe/Öl in der Werkstatt erneuern.",
+          fr: "En cas d'huile sur la fourche, nettoyez le disque avant de freiner et remplacez joints et huile en atelier.",
+          it: "Se c'è olio sulla forcella, pulisci il disco prima di frenare e sostituisci paraoli e olio in officina."
+        }
+      },
+      {
+        id: "vib_wheels_chain_sol",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto", "bike", "scooter"],
+        icon: "fa-gears",
+        tags: ["vibraciones", "frenos", "moto", "bici"],
+        label: { es: "Ruedas, Cadena o Frenos", en: "Wheels, Chain or Brakes", de: "Räder, Kette oder Bremsen", fr: "Roues, chaîne ou freins", it: "Ruote, catena o freni" },
+        explanation: {
+          es: "Presión o equilibrado incorrectos, cadena floja/seca, frenos que rozan o discos alabeados: vibración continua o chirrido.",
+          en: "Wrong tyre pressure or balance, slack/dry chain, rubbing brakes, or warped discs: steady vibration or squeal.",
+          de: "Falscher Reifendruck oder Auswuchten, lockere/trockene Kette, schleifende Bremsen oder verzogene Scheiben: Dauervibration oder Quietschen.",
+          fr: "Pression ou équilibrage incorrects, chaîne lâche/sèche, freins qui frottent ou disques voilés : vibration continue ou grincement.",
+          it: "Pressione o equilibratura errate, catena allentata/asciutta, freni che sfreg o dischi ovalizzati: vibrazione continua o fischio."
+        },
+        action: {
+          es: "Comprueba presión, tensa y engrasa la cadena, y verifica que la rueda gire libre; si vibra al frenar, revisa discos.",
+          en: "Check pressure, tension and lubricate the chain, and spin the wheel freely; if it vibrates when braking, inspect discs.",
+          de: "Reifendruck prüfen, Kette spannen/ölen und Rad frei drehen lassen; vibriert es beim Bremsen, Scheiben prüfen.",
+          fr: "Vérifiez la pression, tendez et graissez la chaîne, faites tourner la roue ; si elle vibre au freinage, contrôlez les disques.",
+          it: "Controlla la pressione, tendi e ingrassa la catena e fai girare la ruota; se vibra in frenata, controlla i dischi."
+        }
+      },
+      {
+        id: "shared_smoke",
+        type: "check",
+        vehicle: "all",
+        vehicles: ["car", "moto"],
+        icon: "fa-smog",
+        tags: ["humo", "motor", "combustible"],
+        label: { es: "Humo u Olor a Escape", en: "Smoke or Exhaust Smell", de: "Rauch oder Auspuffgeruch", fr: "Fumée ou odeur d'échappement", it: "Fumo o odore di scarico" },
+        explanation: {
+          es: "Humo azul (aceite), negro (mezcla rica) o blanco (refrigerante), y olor a gases por una fuga en el escape.",
+          en: "Blue smoke (oil), black (rich mixture), or white (coolant), plus fumes from an exhaust leak.",
+          de: "Blauer Rauch (Öl), schwarzer (zu fett) oder weißer (Kühlmittel) und Geruch durch ein Auspuffleck.",
+          fr: "Fumée bleue (huile), noire (mélange riche) ou blanche (liquide de refroidissement) et gaz dus à une fuite.",
+          it: "Fumo blu (olio), nero (miscela ricca) o bianco (liquido di raffreddamento) e odore di gas per una perdita."
+        },
+        action: {
+          es: "Observa el color por detrás en lugar abierto y revisa el nivel de aceite en frío; no inhales los gases.",
+          en: "Watch the colour from behind outdoors and check the oil level when cold; don't inhale the fumes.",
+          de: "Farbe im Freien von hinten beobachten und Ölstand kalt prüfen; keine Gase einatmen.",
+          fr: "Observez la couleur dehors par derrière et vérifiez l'huile à froid ; n'inhalez pas les gaz.",
+          it: "Guarda il colore da dietro all'aperto e controlla l'olio a freddo; non inalare i gas."
+        }
+      },
+      {
+        id: "smoke_exhaust_sol",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto"],
+        icon: "fa-wind",
+        tags: ["humo", "motor"],
+        label: { es: "Tubo de Escape o Juntas", en: "Exhaust Pipe or Gaskets", de: "Auspuffrohr oder Dichtungen", fr: "Tuyau d'échappement ou joints", it: "Tubo di scarico o guarnizioni" },
+        explanation: {
+          es: "Agujero, soldadura rota o junta suelta: ruido a motor destapado y olor a gases dentro del habitáculo.",
+          en: "Hole, broken weld, or loose gasket: a loud uncorked exhaust note and fumes inside the cabin.",
+          de: "Loch, gerissene Schweißnaht oder lose Dichtung: lauter Auspuff und Geruch im Innenraum.",
+          fr: "Trou, soudure cassée ou joint lâche : bruit d'échappement libre et gaz dans l'habitacle.",
+          it: "Buco, saldatura rotta o guarnizione allentata: rumore di scarico aperto e gas nell'abitacolo."
+        },
+        action: {
+          es: "No circules si huele a gases dentro; revisa el tubo en frío y aprieta abrazaderas en el taller.",
+          en: "Don't drive if fumes get inside; check the cold pipe and have clamps tighten at a workshop.",
+          de: "Nicht fahren, wenn Geruch in den Innenraum dringt: kaltes Rohr prüfen und Schellen in der Werkstatt anziehen.",
+          fr: "Ne roulez pas si des gaz entrent : vérifiez le tuyau froid et faites serrer les colliers en atelier.",
+          it: "Non guidare se i gas entrano nell'abitacolo: controlla il tubo a freddo e fai stringere le fascette in officina."
+        }
+      },
+      {
+        id: "smoke_oil_sol",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto"],
+        icon: "fa-droplet",
+        tags: ["humo", "motor"],
+        label: { es: "Nivel de Aceite o Segmentos", en: "Oil Level or Piston Rings", de: "Ölstand oder Kolbenringe", fr: "Niveau d'huile ou segments", it: "Livello olio o fasce elastiche" },
+        explanation: {
+          es: "Humo azul y consumo de aceite: puede entrar aceite por segmentos, retenes de válvula o junta de culata.",
+          en: "Blue smoke and oil consumption: oil may pass through rings, valve seals, or the head gasket.",
+          de: "Blauer Rauch und Ölverbrauch: Öl gelangt durch Ringe, Ventilschaftdichtungen oder Zylinderkopfdichtung.",
+          fr: "Fumée bleue et consommation d'huile : huile passant par les segments, joints de soupape ou joint de culasse.",
+          it: "Fumo blu e consumo d'olio: olio che passa dalle fasce, dai paraoli valvole o dalla guarnizione di testata."
+        },
+        action: {
+          es: "Mide el nivel en frío y rellena con la especificación correcta; si baja rápido, pide revisión.",
+          en: "Measure the level when cold and top up with the right spec; if it drops fast, have it checked.",
+          de: "Ölstand kalt messen und mit der richtigen Spezifikation nachfüllen; bei schnellem Abfall prüfen lassen.",
+          fr: "Mesurez le niveau à froid et complétez avec la bonne spécification ; s'il baisse vite, faites contrôler.",
+          it: "Misura il livello a freddo e rabbocca con la specifica giusta; se cala in fretta, fai controllare."
+        }
+      },
+      {
+        id: "brakes_oil_contamination_sol",
+        type: "solution",
+        vehicle: "all",
+        vehicles: ["car", "moto", "bike", "scooter"],
+        icon: "fa-droplet",
+        tags: ["frenos", "moto", "vibraciones"],
+        label: { es: "Freno Resbala: Aceite en Disco", en: "Brake Slips: Oil on Disc", de: "Bremse rutscht: Öl auf Scheibe", fr: "Frein qui patine : huile sur disque", it: "Freno che slitta: olio sul disco" },
+        explanation: {
+          es: "Si la maneta se hunde o el freno no muerde y el disco está graso, puede ser aceite de la horquilla u otro líquido en la pastilla.",
+          en: "If the lever sinks, braking is weak, and the disc is greasy, fork oil or other fluid may have soaked the pad.",
+          de: "Geht der Hebel tief durch und die Scheibe ist fettig, ist möglicherweise Gabelöl auf den Belag gelangt.",
+          fr: "Si le levier s'enfonce et le disque est gras, de l'huile de fourche ou un autre liquide a imprégné la plaquette.",
+          it: "Se la leva affonda e il disco è unto, olio della forcella o altro liquido può aver impregnato la pastiglia."
+        },
+        action: {
+          es: "No lo conduzcas: limpia el disco con limpiador de frenos, cambia las pastillas empapadas y repara el retén que gotea.",
+          en: "Don't ride it: clean the disc with brake cleaner, replace soaked pads, and fix the leaking seal.",
+          de: "Nicht fahren: Scheibe mit Bremsenreiniger reinigen, getränkte Beläge erneuern und undichten Dichtring ersetzen.",
+          fr: "Ne roulez pas : nettoyez le disque au nettoyant freins, remplacez les plaquettes imbibées et réparez le joint.",
+          it: "Non guidarlo: pulisci il disco con detergente per freni, sostituisci le pastiglie imbevute e ripara il paraolio."
+        }
+      },
+      {
+        id: "moto_fouled_plug_sol",
+        type: "solution",
+        vehicle: "moto",
+        icon: "fa-bolt",
+        tags: ["moto", "encendido", "arranque"],
+        label: { es: "Bujía Sucia o Húmeda", en: "Fouled or Wet Spark Plug", de: "Verschmutzte oder nasse Zündkerze", fr: "Bougie sale ou humide", it: "Candela sporca o bagnata" },
+        explanation: {
+          es: "Chispa amarilla y débil, electrodo negro o mojado: arranca mal en frío y huele a gasolina sin quemar.",
+          en: "Weak yellow spark, black or wet electrode: hard cold starting and a smell of unburnt petrol.",
+          de: "Schwacher gelber Funke, schwarze oder nasse Elektrode: schwerer Kaltstart und Geruch nach unverbranntem Benzin.",
+          fr: "Étincelle jaune faible, électrode noire ou humide : démarrage à froid difficile et odeur d'essence imbrûlée.",
+          it: "Scintilla gialla debole, elettrodo nero o bagnato: avvio a freddo difficile e odore di benzina non bruciata."
+        },
+        action: {
+          es: "Limpia o cambia la bujía, seca el pozo y revisa que la mezcla no esté demasiado rica.",
+          en: "Clean or replace the plug, dry the well, and check the mixture isn't too rich.",
+          de: "Kerze reinigen oder ersetzen, Schacht trocknen und prüfen, ob das Gemisch zu fett ist.",
+          fr: "Nettoyez ou remplacez la bougie, séchez le puits et vérifiez que le mélange n'est pas trop riche.",
+          it: "Pulisci o sostituisci la candela, asciuga il pozzetto e controlla che la miscela non sia troppo ricca."
+        }
+      },
     ];
 
     // =========================================================================
@@ -1918,8 +2903,176 @@
 
       // From Brakes
       { id: "e_brake_air", source: "shared_brakes", target: "brakes_air_fluid", label: { es: "Pedal blando", en: "Spongy pedal", de: "Weiches Pedal", fr: "Pédale molle", it: "Pedale spugnoso" } },
-      { id: "e_brake_pad", source: "shared_brakes", target: "brakes_pads_discs", label: { es: "Chirrido / vibración", en: "Squeal / vibration", de: "Quietschen / Vibrieren", fr: "Grincement / vibration", it: "Fischio / vibrazione" } }
+      { id: "e_brake_pad", source: "shared_brakes", target: "brakes_pads_discs", label: { es: "Chirrido / vibración", en: "Squeal / vibration", de: "Quietschen / Vibrieren", fr: "Grincement / vibration", it: "Fischio / vibrazione" } },
+      { id: "e_brake_oil", source: "shared_brakes", target: "brakes_oil_contamination_sol", label: { es: "Frena poco / disco graso", en: "Weak brake / greasy disc", de: "Schwache Bremse / fette Scheibe", fr: "Frein faible / disque gras", it: "Freno debole / disco unto" } },
+      { id: "e_plug_weak", source: "moto_spark_check", target: "moto_fouled_plug_sol", label: { es: "Chispa débil amarilla", en: "Weak yellow spark", de: "Schwacher gelber Funke", fr: "Étincelle jaune faible", it: "Scintilla gialla debole" } },
+
+      // From Root: new symptom and elevator branches
+      { id: "e_root_elevator", source: "root", target: "elevator_issue", label: { es: "Ascensor", en: "Elevator", de: "Aufzug", fr: "Ascenseur", it: "Ascensore" } },
+      { id: "e_root_vib", source: "root", target: "shared_vibration", label: { es: "Vibra / chirría", en: "Vibrates / squeals", de: "Vibriert / quietscht", fr: "Vibre / grince", it: "Vibra / fischia" } },
+      { id: "e_root_smoke", source: "root", target: "shared_smoke", label: { es: "Humo / escape", en: "Smoke / exhaust", de: "Rauch / Auspuff", fr: "Fumée / échappement", it: "Fumo / scarico" } },
+
+      // Elevator: power first, then state
+      { id: "e_elev_power", source: "elevator_issue", target: "elevator_power", label: { es: "No sube / se para", en: "Won't move / stops", de: "Fährt nicht / stoppt", fr: "Ne bouge pas / s'arrête", it: "Non sale / si ferma" } },
+      { id: "e_elev_no_power", source: "elevator_power", target: "elevator_no_power_sol", label: { es: "NO: sin display", en: "NO: no display", de: "NEIN: keine Anzeige", fr: "NON : pas d'affichage", it: "NO: nessun display" } },
+      { id: "e_elev_state", source: "elevator_power", target: "elevator_state", label: { es: "SÍ: con display", en: "YES: display on", de: "JA: Anzeige an", fr: "OUI : affichage allumé", it: "SÌ: display acceso" } },
+      { id: "e_elev_blocked", source: "elevator_state", target: "elevator_blocked", label: { es: "A) Bloqueado en planta", en: "A) Stuck at floor", de: "A) In Etage blockiert", fr: "A) Bloqué à l'étage", it: "A) Bloccato al piano" } },
+      { id: "e_elev_mid", source: "elevator_state", target: "elevator_stuck_mid", label: { es: "B) Parada en marcha", en: "B) Stopped mid-travel", de: "B) Unterwegs gestoppt", fr: "B) Arrêt en course", it: "B) Fermo in corsa" } },
+      { id: "e_elev_mislevel", source: "elevator_state", target: "elevator_mislevel", label: { es: "C) Desnivelado", en: "C) Uneven landing", de: "C) Unebener Halt", fr: "C) Palier décalé", it: "C) Arresto disallineato" } },
+      { id: "e_elev_noise", source: "elevator_state", target: "elevator_noise", label: { es: "D) Ruidos / vibración", en: "D) Noises / vibration", de: "D) Geräusche / Vibration", fr: "D) Bruits / vibration", it: "D) Rumori / vibrazione" } },
+
+      { id: "e_elev_photo", source: "elevator_blocked", target: "elevator_photo_sol", label: { es: "Puertas no cierran", en: "Doors won't close", de: "Türen schließen nicht", fr: "Portes ne se ferment pas", it: "Porte non chiudono" } },
+      { id: "e_elev_door_mech", source: "elevator_blocked", target: "elevator_door_mech_sol", label: { es: "Se abren y cierran", en: "Keep opening/closing", de: "Öffnen und schließen", fr: "S'ouvrent et se ferment", it: "Si aprono e chiudono" } },
+      { id: "e_elev_safety", source: "elevator_blocked", target: "elevator_safety_sol", label: { es: "Cierran, no arranca", en: "Closed, won't start", de: "Zu, keine Fahrt", fr: "Fermées, pas de départ", it: "Chiuse, non parte" } },
+      { id: "e_elev_lock", source: "elevator_stuck_mid", target: "elevator_lock_loop_sol", label: { es: "Siempre mismo punto", en: "Same spot every time", de: "Immer an derselben Stelle", fr: "Toujours au même endroit", it: "Sempre nello stesso punto" } },
+      { id: "e_elev_vfd", source: "elevator_stuck_mid", target: "elevator_vfd_sol", label: { es: "Código del variador", en: "Drive error code", de: "Umrichterfehlercode", fr: "Code du variateur", it: "Codice del variatore" } },
+      { id: "e_elev_thermal", source: "elevator_stuck_mid", target: "elevator_thermal_sol", label: { es: "Motor caliente", en: "Motor hot", de: "Motor heiß", fr: "Moteur chaud", it: "Motore caldo" } },
+      { id: "e_elev_encoder", source: "elevator_mislevel", target: "elevator_encoder_sol", label: { es: "Se pasa de piso", en: "Overshoots floor", de: "Etage überfahren", fr: "Dépasse l'étage", it: "Supera il piano" } },
+      { id: "e_elev_brake", source: "elevator_mislevel", target: "elevator_brake_sol", label: { es: "Freno chirría / patina", en: "Brake squeals / slips", de: "Bremse quietscht / rutscht", fr: "Frein grince / patine", it: "Freno fischia / slitta" } },
+      { id: "e_elev_traction", source: "elevator_mislevel", target: "elevator_traction_sol", label: { es: "Baja lentamente", en: "Sinks slowly", de: "Sinkt langsam", fr: "Descend lentement", it: "Scende lentamente" } },
+      { id: "e_elev_guides", source: "elevator_noise", target: "elevator_guides_sol", label: { es: "Chirrido en hueco", en: "Shaft squeal", de: "Schachtquietschen", fr: "Grincement dans la gaine", it: "Fischio nel vano" } },
+      { id: "e_elev_door_noise", source: "elevator_noise", target: "elevator_door_noise_sol", label: { es: "Golpe al abrir", en: "Knock on opening", de: "Schlagen beim Öffnen", fr: "Cognement à l'ouverture", it: "Colpo all'apertura" } },
+      { id: "e_elev_machine", source: "elevator_noise", target: "elevator_machine_sol", label: { es: "Vibración en marcha", en: "Vibration in motion", de: "Vibration in Fahrt", fr: "Vibration en course", it: "Vibrazione in corsa" } },
+
+      { id: "e_vib_susp", source: "shared_vibration", target: "vib_suspension_sol", label: { es: "Al pasar baches", en: "Over bumps", de: "Über Unebenheiten", fr: "Sur les bosses", it: "Sulle buche" } },
+      { id: "e_vib_wheels", source: "shared_vibration", target: "vib_wheels_chain_sol", label: { es: "En liso / al frenar", en: "On smooth road / braking", de: "Auf glatter Straße / beim Bremsen", fr: "Sur route lisse / au freinage", it: "Su strada liscia / in frenata" } },
+      { id: "e_smoke_exhaust", source: "shared_smoke", target: "smoke_exhaust_sol", label: { es: "Olor a gases", en: "Fume smell", de: "Gasgeruch", fr: "Odeur de gaz", it: "Odore di gas" } },
+      { id: "e_smoke_oil", source: "shared_smoke", target: "smoke_oil_sol", label: { es: "Humo azul", en: "Blue smoke", de: "Blauer Rauch", fr: "Fumée bleue", it: "Fumo blu" } }
     ];
+
+    // Quick reference for the long tail of faults: symptom -> likely causes.
+    const COMMON_FAULTS = [
+      { title: "Coche · Eléctrico y confort", items: [
+        ["Faros, pilotos o intermitentes no funcionan", "Bombilla, fusible, relé o conmutador de luces."],
+        ["Elevalunas no sube/baja o va lento", "Motor, guía, interruptor o fusible."],
+        ["Cierre centralizado o mando a distancia no responde", "Pila del mando, receptor o actuador de puerta."],
+        ["Luneta térmica no desempaña", "Resistencia, fusible o relé."],
+        ["Escobillas no barren o no sale lavaparabrisas", "Escobilla, brazo, motor, bomba o boquilla."],
+        ["Aire acondicionado no enfría", "Falta de gas, fuga, compresor, condensador sucio o presostato."],
+        ["Calefacción no calienta", "Radiador de calefacción obstruido, trampilla o termostato."],
+        ["Mal olor en el climatizador", "Filtro de habitáculo o evaporador con hongos."],
+        ["Inmovilizador no reconoce la llave", "Pila de la llave, antena del bombín o llave."]
+      ]},
+      { title: "Coche · Motor y alimentación", items: [
+        ["Ralentí inestable o se cala en parado", "Cuerpo de mariposa sucio, fugas de vacío, EGR o bujías."],
+        ["Pérdida de potencia con humo negro", "Turbo, wastegate, EGR, inyectores o MAF."],
+        ["Testigo de motor (check engine)", "Sonda lambda, EGR, catalizador, bobinas o fugas de vacío."],
+        ["Consumo alto de combustible", "Sonda lambda, termostato, inyectores, presión de neumáticos o freno arrastrando."],
+        ["Arranque difícil en frío", "Bujías, inyectores, sensor de temperatura o batería."],
+        ["Fugas de aceite", "Junta de tapa de válvulas, cárter, retén del cigüeñal o filtro mal apretado."],
+        ["Ruido de cadena/correa al arrancar", "Tensor, guías o cadena estirada."],
+        ["Correa auxiliar chirría", "Correa cristalizada, tensor o polea."],
+        ["Catalizador obstruido", "Pérdida de potencia y olor a huevo podrido."],
+        ["Turbo silba o no sopla", "Álabes, wastegate, manguito o intercooler."],
+        ["Batería se descarga sola", "Luz de guantera, módulo despierto o alternador."],
+        ["Fuga de escape / ruido", "Junta de colector o silencioso."]
+      ]},
+      { title: "Coche · Transmisión y chasis", items: [
+        ["Embrague patina o no entran las marchas", "Disco desgastado, collarín, cilindro emisor/receptor o cable."],
+        ["Caja automática da tirones o entra en emergencia", "Nivel/estado del ATF, solenoides, cuerpo de válvulas o sensor."],
+        ["Volante descentrado o el coche se va a un lado", "Alineación, presión de neumáticos o rótulas."],
+        ["Dirección asistida dura", "Bomba hidráulica, correa, nivel de líquido, motor EPS o sensor de par."],
+        ["Ruidos en badenes", "Silentblocks, rótulas, topes o amortiguadores."],
+        ["Desgaste irregular o vibración a velocidad", "Equilibrado, alineación o llanta deformada."],
+        ["Testigo TPMS", "Sensor de presión o pila del sensor."]
+      ]},
+      { title: "Coche · Frenos y seguridad", items: [
+        ["Pinza agarrotada u olor a quemado en una rueda", "Pistón de la pinza o guías."],
+        ["Fuga de líquido de frenos", "Latiguillo, cilindro o pinza."],
+        ["Testigo ABS", "Sensor de rueda, anillo o módulo."],
+        ["Testigo de airbag", "Conector bajo el asiento, sensor de impacto o anillo del volante."],
+        ["Freno de mano eléctrico no suelta", "Motor de pinza, fusible o módulo."]
+      ]},
+      { title: "Moto", items: [
+        ["Cadena floja/desgastada o kit de arrastre al límite", "Tensado, piñón/corona o lubricación."],
+        ["No entran las marchas o cuesta el punto muerto", "Selector, cable, embrague o aceite."],
+        ["Embrague patina", "Discos, muelles, cable o aceite inadecuado."],
+        ["Horquilla pierde aceite", "Retenes o guardapolvos."],
+        ["Amortiguador trasero rebota o va blando", "Hidráulico, muelle o precarga."],
+        ["Holgura o 'clonk' en la dirección", "Rodamientos de dirección."],
+        ["Filtro de aire sucio", "Pérdida de potencia y consumo alto."],
+        ["La batería no carga", "Estator, regulador-rectificador o conector."],
+        ["Luces, intermitentes o claxon no funcionan", "Bombilla, fusible, relé o conmutador."],
+        ["El cuadro no marca velocidad", "Sensor de velocidad, cable o imán."],
+        ["Bomba de gasolina eléctrica no zumba al dar contacto", "Relé, fusible o bomba."],
+        ["Fuga de escape / ruido", "Junta de colector o silencioso."],
+        ["Neumático pinchado o presión baja", "Válvula, llanta o cámara."],
+        ["Radios flojos o llanta abollada", "Tensión de radios o llanta."],
+        ["Cable de embrague/acelerador duro o roto", "Cable, funda o lubricación."],
+        ["Puños calefactables no calientan", "Resistencia, relé o fusible."],
+        ["Depósito oxidado o con suciedad", "Filtro o grifo."]
+      ]},
+      { title: "Bici", items: [
+        ["El cambio salta piñón o no cambia", "Cable, tensor, patilla o casete."],
+        ["Frenos que no frenan bien", "Pastillas gastadas, cable flojo, hidráulico con aire o disco alabeado."],
+        ["Pinchazos recurrentes", "Cubierta, cámara, llanta o presión."],
+        ["Rueda descentrada o radios flojos", "Tensión, buje o llanta."],
+        ["Holgura o ruido en buje/pedalier", "Rodamientos."],
+        ["Holgura en la dirección", "Rodamientos o potencia."],
+        ["La tija se baja sola", "Abrazadera, tija o tubo."],
+        ["La cadena se sale", "Tensor, guía o desgaste."],
+        ["Bici eléctrica: el motor no asiste", "Sensor PAS, controladora o cableado."],
+        ["Luces no funcionan", "Cableado, dinamo o batería."]
+      ]},
+      { title: "Patinete eléctrico", items: [
+        ["Controladora quemada", "No arranca u olor a quemado."],
+        ["El acelerador no responde", "Sensor Hall, cable o controladora."],
+        ["El freno no frena", "Pastillas, cable o disco."],
+        ["Neumático pinchado", "Cámara, cubierta o llanta."],
+        ["Holgura en el plegado", "Bisagra o bloqueo."],
+        ["Holgura o ruido en la dirección", "Rodamientos."],
+        ["El cargador no carga", "Cargador, puerto de carga o BMS."],
+        ["El BMS corta por temperatura", "Batería."],
+        ["Luces no funcionan", "Cableado o LED."],
+        ["Display roto o con píxeles muertos", "Display."]
+      ]},
+      { title: "Ascensor · Resto de fallos", items: [
+        ["Botonera de cabina: botones no responden", "Contacto, cableado o placa."],
+        ["Indicador de planta con segmentos muertos", "Display LED."],
+        ["Iluminación o ventilación de cabina", "Lámpara, fusible o ventilador."],
+        ["Alarma o teléfono de emergencia no funciona", "Batería, línea o pulsador."],
+        ["Sobrecarga: no cierra puertas o alarma", "Sensor de carga o célula."],
+        ["Paracaídas / limitador de velocidad", "Prueba anual y calibración."],
+        ["Amortiguadores de foso", "Fugas o desgaste."],
+        ["Maniobra/controlador con fallos intermitentes", "Placa, firmware o conexiones."],
+        ["Selector o rellamada de planta", "Sensor o cableado."],
+        ["Rescate manual / freno de mano", "Procedimiento y herramienta."],
+        ["SAI o batería de emergencia", "No mantiene alarma ni iluminación."],
+        ["Puertas de piso con holgura o que no cierran solas", "Muelle, polea o peso."],
+        ["Pasamanos suelto", "Fijación."],
+        ["Suelo de cabina: baldosa suelta o sensor de carga", "Fijación o sensor."],
+        ["Grupo electrógeno no arranca", "Batería, combustible o motor."],
+        ["Ascensor hidráulico: fuga de aceite", "Pistón, válvula o manguitos."]
+      ]},
+      { title: "Transversales", items: [
+        ["Mantenimiento preventivo: filtros, aceite, líquidos y correas", "El árbol es correctivo: revísalos periódicamente."],
+        ["Tornillería floja u óxido estructural", "Apriete y revisión de corrosión."],
+        ["Conectores corroídos o malas masas", "Causa común de fallos 'fantasma'."],
+        ["Fusibles y relés", "Compruébalos siempre como paso 0."],
+        ["Ruidos no clasificados", "Anota cuándo suenan y en qué zona; no todos son vibraciones."]
+      ]}
+    ];
+
+    function openCatalog() {
+      const ui = UI_STRINGS[currentLang];
+      document.getElementById('catalog-title').textContent = ui.catalogTitle;
+      document.getElementById('catalog-note').textContent = ui.catalogNote;
+      document.getElementById('catalog-content').innerHTML = COMMON_FAULTS.map(group => `
+        <section class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400 mb-2">${group.title}</h3>
+          <ul class="space-y-2">${group.items.map(([symptom, causes]) => `
+            <li class="text-xs text-slate-200"><span class="font-semibold text-amber-200">${symptom}</span><span class="block text-slate-400">→ ${causes}</span></li>`).join('')}</ul>
+        </section>`).join('');
+      const overlay = document.getElementById('catalog-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeCatalog() {
+      const overlay = document.getElementById('catalog-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
 
     // =========================================================================
     // 5. APPLICATION STATE
@@ -1938,7 +3091,7 @@
 
     let cy = null;
     let currentLang = 'es';
-    let currentVehicle = 'all'; // 'all' | 'car' | 'moto' | 'bike' | 'scooter'
+    let currentVehicle = 'all'; // 'all' | 'car' | 'moto' | 'bike' | 'scooter' | 'elevator'
     let activeTags = new Set();
     let searchQuery = '';
     let selectedNodeId = null;
@@ -2053,14 +3206,14 @@
           {
             selector: 'edge',
             style: {
+              'text-rotation': 'none',
+              'text-margin-y': -9,
               'width': 2.2,
               'line-color': '#475569',
               'target-arrow-color': '#64748b',
               'target-arrow-shape': 'triangle',
-              'curve-style': 'taxi',
-              'taxi-direction': 'downward',
-              'taxi-turn': 22,
-              'taxi-turn-min-distance': 8,
+              'curve-style': 'bezier',
+              'control-point-step-size': 42,
               'label': 'data(label)',
               'font-family': 'JetBrains Mono, monospace',
               'font-size': '10px',
@@ -2163,9 +3316,9 @@
       visibleElements.layout({
         name: 'dagre',
         rankDir: 'TB', // Top to Bottom hierarchy
-        nodeSep: 42,
-        rankSep: 72,
-        edgeSep: 20,
+        nodeSep: 60,
+        rankSep: 104,
+        edgeSep: 40,
         animate: false,
         fit: fit,
         padding: 45
@@ -2225,7 +3378,7 @@
     function collapseToRoot() {
       collapsedNodes.clear();
       // Collapse level 1 branches
-      ['moto_no_start', 'car_no_start', 'bike_issue', 'scooter_issue', 'shared_overheat', 'shared_brakes'].forEach(id => {
+      ['moto_no_start', 'car_no_start', 'bike_issue', 'scooter_issue', 'elevator_issue', 'shared_overheat', 'shared_brakes', 'shared_vibration', 'shared_smoke'].forEach(id => {
         collapsedNodes.add(id);
       });
       applyVisibilityAndHighlights();
@@ -2538,7 +3691,7 @@
       document.getElementById('card-action').textContent = nodeData.action[currentLang] || nodeData.action.es;
 
       // Photo of the part, always matching the active vehicle
-      const partImage = NODE_IMAGES[nodeId];
+      const partImage = NODE_IMAGES[nodeId] || (nodeId.startsWith('elevator_') ? { file: 'elevator.jpg', veh: 'elevator' } : null);
       const pickedImage = partImage && partImage.files && Object.prototype.hasOwnProperty.call(partImage.files, currentVehicle)
         ? partImage.files[currentVehicle]
         : partImage;
@@ -2770,14 +3923,17 @@
       document.getElementById('setup-veh-moto').textContent = ui.vehMoto;
       document.getElementById('setup-veh-bike').textContent = ui.vehBike;
       document.getElementById('setup-veh-scooter').textContent = ui.vehScooter;
+      document.getElementById('setup-veh-elevator').textContent = ui.vehElevator;
       document.getElementById('ui-veh-all').textContent = ui.vehAll;
       document.getElementById('ui-veh-car').textContent = ui.vehCar;
       document.getElementById('ui-veh-moto').textContent = ui.vehMoto;
       document.getElementById('ui-veh-bike').textContent = ui.vehBike;
       document.getElementById('ui-veh-scooter').textContent = ui.vehScooter;
+      document.getElementById('ui-veh-elevator').textContent = ui.vehElevator;
       document.getElementById('ui-btn-expand').textContent = ui.btnExpand;
       document.getElementById('ui-btn-collapse').textContent = ui.btnCollapse;
       document.getElementById('ui-btn-center').textContent = ui.btnCenter;
+      document.getElementById('ui-btn-catalog').textContent = ui.btnCatalog;
       document.getElementById('ui-leg-root').textContent = ui.legRoot;
       document.getElementById('ui-leg-check').textContent = ui.legCheck;
       document.getElementById('ui-leg-sol').textContent = ui.legSol;
